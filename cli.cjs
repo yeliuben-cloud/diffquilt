@@ -13,6 +13,7 @@ const help = [
   "  --format md|svg|excalidraw|json   default md",
   "  --page N                          required for maps over 24 files",
   "  --title TEXT                      override the title (1–90 characters)",
+  "  --mask                            replace title and paths and remove notes",
   "  --equal                           give each tile the same area",
   "  --demo                            use the included sample",
   "  --help                            show this message"
@@ -31,10 +32,11 @@ async function read(stream) {
 
 async function run(args) {
   if (args.includes("--help") || args.includes("-h")) return help;
-  let format = "md", title, file, page, equal = false, demo = false;
+  let format = "md", title, file, page, equal = false, demo = false, mask = false;
   for (let i = 0; i < args.length; i++) {
     const key = args[i];
     if (key === "--demo") demo = true;
+    else if (key === "--mask") mask = true;
     else if (key === "--equal") equal = true;
     else if (key === "--page" || key === "--title" || key === "--format") {
       const value = args[++i];
@@ -46,13 +48,15 @@ async function run(args) {
     else throw Error("unexpected argument (see --help)");
   }
   if (demo && file) throw Error("choose either a file or --demo");
+  if (mask && title !== undefined) throw Error("--mask supplies a neutral title and cannot be used with --title");
   if (!["md", "json", "svg", "excalidraw"].includes(format)) throw Error("unknown format");
   if (title !== undefined && (!title || title.length > 90)) throw Error("invalid title");
   if (!demo && (!file || file === "-") && process.stdin.isTTY) return help;
   const input = demo ? require("./demo.js") :
     await read(!file || file === "-" ? process.stdin : fs.createReadStream(file));
-  const board = input.trimStart().startsWith("{") ? P.restore(input.trimStart()) :
+  const original = input.trimStart().startsWith("{") ? P.restore(input.trimStart()) :
     { files: P.parse(input), title: demo ? "Checkout refresh" : "Review" };
+  const board = mask ? Q.maskedBoard(original.files) : original;
   title ??= board.title;
   const { files } = board;
   if (format === "md" || format === "json") {

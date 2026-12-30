@@ -27,6 +27,33 @@
   const escapeXML = value => display(value).replace(/[&<>"']/g,
     c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
 
+  // Assign aliases across the full board, before pagination or filtering.
+  // The projection includes only fields needed by an exported review.
+  function maskedBoard(files) {
+    const groups = new Map(), paths = new Map();
+    let previous = 0;
+    function alias(path, old = false) {
+      if (!paths.has(path)) {
+        const top = folder(path);
+        if (!groups.has(top)) groups.set(top, "Group " + String(groups.size + 1).padStart(2, "0"));
+        const label = old ? "/Previous " : "/File ";
+        paths.set(path, groups.get(top) + label + String(old ? ++previous : paths.size + 1).padStart(3, "0"));
+      }
+      return paths.get(path);
+    }
+    // Reserve consecutive numbers for current paths. Historical paths that
+    // appear only on the left side of a rename get their own sequence.
+    for (const f of files) alias(f.path);
+    return {
+      title: "Masked review",
+      files: files.map((f, id) => ({
+        id, path: alias(f.path), before: f.before ? alias(f.before, true) : null,
+        kind: f.kind, binary: f.binary, added: f.added, removed: f.removed,
+        hunks: f.hunks, done: f.done, note: ""
+      }))
+    };
+  }
+
   function palette(files) {
     const totals = new Map();
     for (const f of files) {
@@ -222,5 +249,6 @@
     return lines.join("\n") + "\n";
   }
 
-  return { PAGE, colors, change, folder, basename, display, palette, layout, measure, fit, poster, svg, scene, markdown };
+  return { PAGE, colors, change, folder, basename, display, maskedBoard, palette, layout,
+    measure, fit, poster, svg, scene, markdown };
 });

@@ -197,6 +197,71 @@ test("CLI reads stdin, saved reviews and sample, with no stdout on error", () =>
   }
 });
 
+test("masking substitutes all names, drops free text and preserves review work", () => {
+  const files = sample();
+  files[1].done = true;
+  files[7].note = "review_CANARY_比价";
+  files[7].extra = "unknown_CANARY";
+  const copy = structuredClone(files);
+  const masked = Q.maskedBoard(files);
+  assert.deepEqual(files, copy);
+  assert.deepEqual(P.stats(masked.files), P.stats(files));
+  assert.deepEqual(masked.files.map(f => [f.kind, f.hunks, f.binary, f.done]),
+    files.map(f => [f.kind, f.hunks, f.binary, f.done]));
+  assert.ok(masked.files.every(f => f.note === ""));
+  assert.equal(masked.title, "Masked review");
+  assert.equal(masked.files[0].path, "Group 01/File 001");
+  assert.equal(masked.files[2].path, "Group 01/File 003");
+  assert.notEqual(masked.files[7].path, masked.files[7].before);
+  assert.equal(masked.files[7].before, "Group 03/Previous 001");
+  assert.equal(masked.files[10].path, "Group 05/File 011");
+  assert.deepEqual(masked, Q.maskedBoard(masked.files));
+  assert.doesNotMatch(JSON.stringify(masked), /CANARY|tests\/|\.tsx|sum\.test|cart/i);
+  assert.deepEqual(P.restore(P.snapshot(masked.title, masked.files)), masked);
+});
+
+test("aliases handle root files, path reuse and changes across directories", () => {
+  const files = sample().slice(0, 4);
+  files[0].path = "private.md";
+  files[1].path = "__proto__/private.md";
+  Object.assign(files[2], { kind: "copied", before: files[1].path, path: "另一个/目标.md" });
+  files[3].path = files[0].path;
+  const rows = Q.maskedBoard(files).files;
+  assert.equal(rows[0].path, rows[3].path);
+  assert.equal(rows[1].path, rows[2].before);
+  assert.notEqual(Q.folder(rows[2].path), Q.folder(rows[2].before));
+  assert.notEqual(Q.folder(rows[0].path), Q.folder(rows[1].path));
+});
+
+test("--mask covers every CLI output and does not leak titles or notes", () => {
+  const files = sample();
+  files[7].path = "HAS_SECRET/新名字.md";
+  files[7].before = "WAS_SECRET/旧名字.md";
+  files[7].note = "NOTE_SECRET";
+  files[7].done = true;
+  const state = P.snapshot("TITLE_SECRET", files);
+  for (const format of ["md", "json", "excalidraw", "svg"]) {
+    const out = cli(["--mask", "--format", format], state);
+    assert.equal(out.status, 0, out.stderr);
+    assert.match(out.stdout, /Masked review/);
+    assert.match(out.stdout, /File 008/);
+    assert.doesNotMatch(out.stdout, /SECRET|名字|checkout|CartPanel|\.md\b/);
+  }
+  const conflict = cli(["--mask", "--title", "different"], state);
+  assert.equal(conflict.status, 1);
+  assert.equal(conflict.stdout, "");
+  assert.match(conflict.stderr, /neutral title/);
+});
+
+test("mask once before slicing so page two matches a full checklist", () => {
+  const input = Array.from({ length: 25 }, (_, id) => emptyFile("work/path" + id)).join("");
+  const page = cli(["--mask", "--page", "2", "--format", "svg"], input);
+  assert.equal(page.status, 0, page.stderr);
+  assert.match(page.stdout, /File 025/);
+  assert.match(cli(["--mask"], input).stdout, /Group 01\/File 025/);
+  assert.doesNotMatch(page.stdout, /File 001|path24|work\//);
+});
+
 test("CLI requires explicit pagination on large maps", () => {
   const patch = Array.from({ length: 25 }, (_, i) => emptyFile("file-" + i)).join("");
   const args = ["--format", "excalidraw"];

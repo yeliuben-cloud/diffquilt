@@ -46,6 +46,7 @@
   const delta = f => f.binary ? t("binary") : Q.change(f) === 0 ? t(f.kind) : "+" + f.added + "  −" + f.removed;
   let files = [], title, demo, inks, selected, filtered, visible;
   let equal = false, page = 0, folder = null, changed = false, toastTimer;
+  let maskExports = false;
   let tileRefs = new Map(), rowRefs = new Map();
 
   function button(text, fn, cls = "") {
@@ -386,11 +387,11 @@
     node("code", "", "git diff --no-color --output=work.diff\ngit diff --cached --no-color --output=staged.diff"),
     ...["guide2", "guide3", "guide4", "guide5"].map(key => node("p", "", t(key))));
 
-  function saveFile(blob, extension) {
+  function saveFile(blob, extension, exportTitle) {
     const a = node("a");
     const url = URL.createObjectURL(blob);
     a.href = url;
-    a.download = "diffquilt-" + (title.replace(/[^\p{Letter}\p{Number}_-]+/gu, "-").slice(0, 60) || "review") + extension;
+    a.download = "diffquilt-" + (exportTitle.replace(/[^\p{Letter}\p{Number}_-]+/gu, "-").slice(0, 60) || "review") + extension;
     document.body.append(a);
     a.click();
     a.remove();
@@ -415,7 +416,16 @@
   $("export").onclick = () => {
     const pages = Math.ceil(filtered.length / Q.PAGE);
     const pageText = pages > 1 ? (page + 1) + "/" + pages : "";
-    const options = { title, equal, inks, page: pageText };
+    const privacy = node("p", "privacy");
+    privacy.id = "exportInfo";
+    privacy.setAttribute("aria-live", "polite");
+    const mask = node("input");
+    mask.type = "checkbox";
+    mask.checked = maskExports;
+    mask.setAttribute("aria-describedby", privacy.id);
+    const control = node("label", "mask");
+    control.append(mask, node("span", "", t("mask")));
+    const actions = node("div", "choices");
     const suffix = pages > 1 ? "-p" + (page + 1) : "";
     const vectorScope = t("visible") + " · " + sizeText(visible.length) + " · ";
     function choice(kind, image, description, fn, enabled = true) {
@@ -428,19 +438,30 @@
       b.append(icon(image), text);
       return b;
     }
-    const download = (data, ext, type) => saveFile(new Blob([data], { type }), ext);
-    show(t("share"), node("p", "", t("privacy")),
-      choice("excal", "vector", vectorScope + t("editable"),
-        () => download(Q.scene(visible, options), suffix + ".excalidraw", "application/json"), visible.length),
-      choice("vector", "grid", vectorScope + t("scalable"),
-        () => download(Q.svg(visible, options), suffix + ".svg", "image/svg+xml"), visible.length),
-      choice("bitmap", "image", vectorScope + "2800 × 1828",
-        async () => saveFile(await makePNG(Q.svg(visible, options)), suffix + ".png"), visible.length),
-      choice("md", "list", t("filtered") + " · " + sizeText(filtered.length) + " · " + t("hasNotes"),
-        () => download(Q.markdown(filtered, options), ".md", "text/markdown"), filtered.length),
-      choice("state", "save", t("all") + " · " + t("resume"),
-        () => download(P.snapshot(title, files), ".quilt.json", "application/json"))
-    );
+    function renderChoices() {
+      maskExports = mask.checked;
+      const board = maskExports ? Q.maskedBoard(files) : { title, files };
+      const pick = f => board.files[f.id];
+      const tiles = visible.map(pick), matches = filtered.map(pick);
+      const options = { title: board.title, equal, inks: maskExports ? Q.palette(board.files) : inks, page: pageText };
+      const download = (data, ext, type) => saveFile(new Blob([data], { type }), ext, board.title);
+      privacy.textContent = t(maskExports ? "maskedInfo" : "privacy");
+      actions.replaceChildren(
+        choice("excal", "vector", vectorScope + t("editable"),
+          () => download(Q.scene(tiles, options), suffix + ".excalidraw", "application/json"), tiles.length),
+        choice("vector", "grid", vectorScope + t("scalable"),
+          () => download(Q.svg(tiles, options), suffix + ".svg", "image/svg+xml"), tiles.length),
+        choice("bitmap", "image", vectorScope + "2800 × 1828",
+          async () => saveFile(await makePNG(Q.svg(tiles, options)), suffix + ".png", board.title), tiles.length),
+        choice("md", "list", t("filtered") + " · " + sizeText(matches.length) + " · " + t(maskExports ? "noNotes" : "hasNotes"),
+          () => download(Q.markdown(matches, options), ".md", "text/markdown"), matches.length),
+        choice("state", "save", t("all") + " · " + t(maskExports ? "maskedCopy" : "resume"),
+          () => download(P.snapshot(board.title, board.files), ".quilt.json", "application/json"))
+      );
+    }
+    mask.onchange = renderChoices;
+    renderChoices();
+    show(t("share"), control, privacy, actions);
   };
 
   translate();

@@ -40,6 +40,12 @@ git diff --no-color --output=branch.diff main...HEAD
 
 **隐私提醒**　解析和导出都在本地完成，不用登录或提供令牌。看板仅保存在当前标签页的内存中，没有遥测。点击源码链接会打开 GitHub。导出文件不包含补丁正文，但路径、标题、手写备注仍可能包含敏感信息。分享文件或在在线白板中打开前，请先检查内容。
 
+## 只分享进度，隐藏名称和备注
+
+打开 **导出**，勾选 **隐藏名称并移除备注**。五种格式都会改用通用标题和编号路径。例如，把 `tests/sum.test.ts` 改名为 `tests/price.test.ts` 的记录，在副本里可能显示为 `Group 03/Previous 001` → `Group 03/File 008`。同一看板内，翻页和筛选不会改变编号。
+
+当前看板仍保留原始内容。**需要保留原名和备注时，请取消勾选，另存一份审查文件。** 隐藏后的副本无法还原这些信息。勾选状态会在当前标签页内保持，直到手动取消。导出的分组、变更类型、增删行数和审查进度仍可能让人认出具体改动，分享前请先检查。
+
 ## 命令行
 
 下载仓库源码后，在源码目录用 Node.js 20 或更高版本运行，不用安装依赖。可以传入文件路径或从标准输入读取。以下示例适用于使用 UTF-8 的终端。
@@ -48,6 +54,7 @@ git diff --no-color --output=branch.diff main...HEAD
 node cli.cjs --demo --format svg > example.svg
 node cli.cjs --title "结账改版" --format excalidraw work.diff > board.excalidraw
 node cli.cjs --format md saved.quilt.json > review.md
+node cli.cjs --mask --format svg saved.quilt.json > shared.svg
 git diff --no-color HEAD | node cli.cjs --format json > work.quilt.json
 node cli.cjs --help
 ```

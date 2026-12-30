@@ -35,6 +35,12 @@ The top counters cover the whole board. Search matches current and previous path
 
 **Privacy.** Parsing and exporting run locally. No API token, telemetry, external fonts or runtime packages. The app keeps review state in memory. The GitHub link opens this repository when clicked. DiffQuilt omits hunk contents from exports. Paths, titles, and anything you type in notes can still be sensitive. Inspect exports before sharing, including before opening a file in a hosted editor.
 
+## Share progress without names or notes
+
+In **Export**, check **Mask names and remove notes**. All five formats use a neutral title and numbered paths. For example, a rename from `tests/sum.test.ts` to `tests/price.test.ts` might appear as `Group 03/Previous 001` → `Group 03/File 008`. Numbers stay consistent across pages and filters on the same board.
+
+Your open review stays intact. **Save a separate review file with the box unchecked** if you need the original names or notes later. A masked copy cannot restore them. The setting stays on for subsequent exports in this tab until you turn it off. Check the result before sharing. Grouping, change types, line counts and review progress can still identify a change.
+
 ## Use the CLI
 
 From the downloaded source directory, use Node.js 20 or newer. No package installation is needed. Pass a patch or saved review as a filename, or pipe it through stdin. The following examples use a UTF-8 shell.
@@ -43,6 +49,7 @@ From the downloaded source directory, use Node.js 20 or newer. No package instal
 node cli.cjs --demo --format svg > example.svg
 node cli.cjs --title "Checkout" --format excalidraw work.diff > board.excalidraw
 node cli.cjs --format md saved.quilt.json > review.md
+node cli.cjs --mask --format svg saved.quilt.json > shared.svg
 git diff --no-color HEAD | node cli.cjs --format json > work.quilt.json
 node cli.cjs --help
 ```
