@@ -1,0 +1,73 @@
+# DiffQuilt
+
+**Turn a Git diff into a map you can check off.** Spot the busiest directories, write a note on a file, and send a review checklist to a teammate. Works offline in one HTML file.
+
+[Download DiffQuilt.html](https://github.com/yeliuben-cloud/diffquilt/releases/latest/download/DiffQuilt.html) · [Editable Excalidraw example](https://github.com/yeliuben-cloud/diffquilt/releases/latest/download/Checkout.excalidraw) · [简体中文](README.zh-CN.md)
+
+![Review map of a checkout change with 11 files across five directories, four marked reviewed](preview.svg)
+
+## Try it in a minute
+
+1. Download **DiffQuilt.html** and open the saved file in a modern browser. The sample is a fictional checkout change. Select a tile to see the full path, including the previous name for a rename.
+2. Run the following command in a Git repository, then drop the resulting file onto the page. You can also paste a unified diff directly.
+
+```sh
+git diff --no-color --output=work.diff HEAD
+```
+
+3. Click a directory under the map to narrow the review. Check off a file or focus a tile and press **Space**. Press **N** to add a note.
+4. Choose **Export → Review file** before closing the tab. Open that file later to resume. Choose **Markdown checklist** to share the review in a pull request.
+
+The command includes staged and unstaged changes to tracked files. For a staged-only patch, use `git diff --cached --no-color --output=staged.diff`. For a branch, compare against your base, for example `git diff --no-color --output=branch.diff main...HEAD`. Keep raw patch files out of commits. They can contain source code and secrets.
+
+## Read the map
+
+Colors group top-level folders. In **By lines** mode, area reflects additions plus deletions on the current page. Weights are clamped to 0.45–3 times the page average so small changes and binary files stay clickable. Use **Equal tiles** for an inventory. The review queue shows exact counts. A large file may just be generated code. Read the diff itself before marking it reviewed.
+
+The top counters cover the whole board. Search matches current and previous paths. You can also filter by pending, reviewed or annotated files.
+
+| Export | Scope | What you get |
+| --- | --- | --- |
+| Excalidraw | Current page | Each tile is a group of editable rectangles and text. Open it in Excalidraw and move a group to plan the review. |
+| SVG or PNG | Current page | A scalable poster or a 2800 × 1828 image, without notes. |
+| Markdown | All matching files | Task list with paths, change types, counts, review status and notes. |
+| `.quilt.json` | Whole board | A portable snapshot with the title, file metadata, notes and progress. |
+
+**Privacy.** Parsing and exporting run locally. No API token, telemetry, external fonts or runtime packages. The app keeps review state in memory. The GitHub link opens this repository when clicked. DiffQuilt omits hunk contents from exports. Paths, titles, and anything you type in notes can still be sensitive. Inspect exports before sharing, including before opening a file in a hosted editor.
+
+## Use the CLI
+
+From the downloaded source directory, use Node.js 20 or newer. No package installation is needed. Pass a patch or saved review as a filename, or pipe it through stdin. The following examples use a UTF-8 shell.
+
+```sh
+node cli.cjs --demo --format svg > example.svg
+node cli.cjs --title "Checkout" --format excalidraw work.diff > board.excalidraw
+node cli.cjs --format md saved.quilt.json > review.md
+git diff --no-color HEAD | node cli.cjs --format json > work.quilt.json
+node cli.cjs --help
+```
+
+Maps show up to 24 file sections per page. For longer patches, specify `--page 1`, `--page 2`, and so on with SVG or Excalidraw. Add `--equal` to give every tile equal area. The default output is Markdown. PNG export uses a browser canvas.
+
+## Input and limits
+
+- Use a UTF-8 Git patch with standard `a/` and `b/` prefixes, or a unified diff with paired file headers. Input and review files are capped at 8 MiB and 2,000 file sections. Notes are limited to 500 UTF-16 code units per file.
+- Handles multiple hunks, Git-quoted paths, spaces, copies, renames, empty files, binary markers and mode-only changes. Binary contents are never decoded into a preview. Repeated file sections get separate tiles.
+- Combined merge diffs, word diffs, colored terminal output and diff statistics alone are unsupported. Compare two revisions to produce a regular patch. DiffQuilt summarizes input and does not check whether a patch applies cleanly.
+
+## Build and test
+
+```sh
+node --test test.cjs
+node build.cjs
+```
+
+The build creates `dist/DiffQuilt.html` and prints its SHA-256. It normalizes line endings and generates a content security policy from the bundled scripts. The tests include a temporary local Git index, compared with `git diff --numstat -z` when Git is available. No commit is created.
+
+[patch.js](patch.js) parses patches and validates snapshots. [quilt.js](quilt.js) lays out the tiles and produces the shared exports. [app.js](app.js) and [cli.cjs](cli.cjs) are the browser and terminal entry points.
+
+## Inspiration
+
+[Excalidraw](https://github.com/excalidraw/excalidraw) inspired the editable board. [Obsidian Excalidraw](https://github.com/zsviczian/obsidian-excalidraw-plugin) brings drawings into a note-taking workflow. [git-diff-chart](https://github.com/zinefer/git-diff-chart) turns Git changes into [Mermaid](https://github.com/mermaid-js/mermaid) diagrams. DiffQuilt uses an independent treemap implementation and adds review state you can save locally.
+
+Built with help from OpenAI Codex. This project is independent of the projects linked above.

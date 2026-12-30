@@ -1,0 +1,76 @@
+# DiffQuilt
+
+**把 Git 改动变成一张可以勾选的审查地图。** 先看哪个目录改动多，再给文件写备注、勾选进度，最后把清单贴到拉取请求里。下载一个 HTML 文件就能离线使用。
+
+[下载 DiffQuilt.html](https://github.com/yeliuben-cloud/diffquilt/releases/latest/download/DiffQuilt.html) · [下载可编辑白板示例](https://github.com/yeliuben-cloud/diffquilt/releases/latest/download/Checkout.excalidraw) · [English](README.md)
+
+![结账流程改版的示例地图，5 个目录里共有 11 个文件，已审查 4 个](preview.svg)
+
+## 快速上手
+
+1. 下载 **DiffQuilt.html**，双击文件，用现代浏览器打开。内置示例展示了一次虚构的结账流程改版。点任意色块查看完整文件名，改名的文件还会显示原路径。
+2. 在要审查的 Git 仓库中运行下面一条命令，把生成的 `work.diff` 拖进网页。也可以直接粘贴 `git diff` 的输出。
+
+```sh
+git diff --no-color --output=work.diff HEAD
+```
+
+3. 点击地图下方的目录名，只看该目录。选中色块后按 **空格** 切换审查状态，按 **N** 写备注。右侧清单可以按路径、进度或备注筛选，搜索也能匹配改名前的路径。
+4. 关闭标签页前选 **导出 → 审查文件**。下次打开下载的 `.quilt.json` 文件即可恢复进度。要在拉取请求里交接，选 **Markdown 清单**。
+
+上面的命令包含已跟踪文件中已暂存和未暂存的变更。只看暂存区或比较分支时，可以分别使用以下命令。第二条里的 `main` 请换成你的目标分支。
+
+```sh
+git diff --cached --no-color --output=staged.diff
+git diff --no-color --output=branch.diff main...HEAD
+```
+
+原始补丁可能含有源码和密钥，请妥善保管，避免误提交到仓库。
+
+## 怎么读地图
+
+相同色系表示相同的顶层目录。默认按当前页每个文件的新增和删除行数之和计算权重。为了能点到小改动和二进制文件，权重限制在本页平均值的 0.45 至 3 倍之间。要逐个清点文件，可以切换到 **等面积**。清单显示准确行数，顶部统计覆盖整个看板。改动量不能代表风险，审查时还需要阅读原始代码。
+
+| 格式 | 范围 | 包含的内容 |
+| --- | --- | --- |
+| Excalidraw | 当前页 | 每个色块是一组可编辑的形状和文字，方便在白板上移动和批注 |
+| SVG 或 PNG | 当前页 | 矢量图或 2800 × 1828 的图片，不含备注 |
+| Markdown | 全部筛选结果 | 路径、变更类型、增删行数、勾选状态和备注 |
+| `.quilt.json` | 整个看板 | 标题、文件信息、进度和备注，用于恢复审查 |
+
+**隐私提醒**　解析和导出都在本地完成，不用登录或提供令牌。看板仅保存在当前标签页的内存中，没有遥测。点击源码链接会打开 GitHub。导出文件不包含补丁正文，但路径、标题、手写备注仍可能包含敏感信息。分享文件或在在线白板中打开前，请先检查内容。
+
+## 命令行
+
+下载仓库源码后，在源码目录用 Node.js 20 或更高版本运行，不用安装依赖。可以传入文件路径或从标准输入读取。以下示例适用于使用 UTF-8 的终端。
+
+```sh
+node cli.cjs --demo --format svg > example.svg
+node cli.cjs --title "结账改版" --format excalidraw work.diff > board.excalidraw
+node cli.cjs --format md saved.quilt.json > review.md
+git diff --no-color HEAD | node cli.cjs --format json > work.quilt.json
+node cli.cjs --help
+```
+
+每页最多 24 个文件段。导出多页 SVG 或 Excalidraw 时，请加上 `--page 1`、`--page 2` 等页码。加 `--equal` 可生成等面积色块。默认输出 Markdown，PNG 需要在浏览器里导出。
+
+## 适用范围
+
+- 使用 UTF-8 编码、带标准 `a/` 和 `b/` 前缀的 Git 补丁，或带成对文件头的统一差异格式。输入文件和审查文件上限为 8 MiB、2,000 个文件段。每个文件的备注最多 500 个 UTF-16 代码单元。
+- 支持多段变更、带空格或 Git 转义的路径、复制、改名、空文件、二进制标记和仅权限变更。同一文件在补丁中出现多段独立文件头时会显示多个色块。
+- 不支持合并差异、按词比较、带终端颜色的输出或纯统计结果。合并提交可以改用两个版本之间的普通差异。地图不验证补丁能否应用。
+
+## 构建与测试
+
+```sh
+node --test test.cjs
+node build.cjs
+```
+
+构建脚本会生成 `dist/DiffQuilt.html` 并输出 SHA-256。安装了 Git 时，测试会在临时目录生成真实补丁，逐项与 `git diff --numstat -z` 比对。测试不会创建提交。
+
+## 设计参考
+
+[Excalidraw](https://github.com/excalidraw/excalidraw) 提供了可编辑的白板格式。[Obsidian Excalidraw](https://github.com/zsviczian/obsidian-excalidraw-plugin) 将绘图融入笔记，[git-diff-chart](https://github.com/zinefer/git-diff-chart) 把 Git 改动转成 [Mermaid](https://github.com/mermaid-js/mermaid) 图表。DiffQuilt 独立实现了矩形树图和可保存的审查进度。
+
+本项目由 OpenAI Codex 协助开发，与上述项目没有隶属关系。

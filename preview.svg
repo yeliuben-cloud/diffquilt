@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="914" viewBox="0 0 1400 914" role="img">
+<title>Checkout refresh · DiffQuilt</title>
+<rect width="100%" height="100%" fill="#fafaf7"/>
+<g xml:space="preserve">
+<rect x="42" y="39" fill="#345fdd" width="15" height="15" rx="4"/>
+<rect x="59" y="39" fill="#50c7a6" width="15" height="15" rx="4"/>
+<rect x="42" y="56" fill="#ffbc46" width="15" height="15" rx="4"/>
+<rect x="59" y="56" fill="#fc8266" width="15" height="15" rx="4"/>
+<text x="86" y="39" fill="#172131" dy="24" font-family="Arial, sans-serif" font-size="24" font-weight="700">DiffQuilt</text>
+<text x="245" y="36" fill="#172131" dy="28" font-family="Arial, sans-serif" font-size="28" font-weight="700">Checkout refresh</text>
+<text x="906" y="35" fill="#172131" dy="19" font-family="Arial, sans-serif" font-size="19" font-weight="500">11 files  +100  −37   ·   4/11 reviewed</text>
+<rect x="906" y="68" fill="#e1e5ed" width="452" height="6" rx="3"/>
+<rect x="906" y="68" fill="#345fdd" width="164.36" height="6" rx="3"/>
+<rect x="42" y="108" fill="#345fdd" width="533.69" height="361.9" rx="12"/>
+<text x="63" y="129" fill="#fff" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">web/checkout/</text>
+<text x="63" y="381.8" fill="#fff" dy="32" font-family="Arial, sans-serif" font-size="32" font-weight="700">CartPanel.tsx</text>
+<text x="63" y="428" fill="#fff" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+22  −9</text>
+<rect x="42" y="477.9" fill="#6590f3" width="262.84" height="326.1" rx="12"/>
+<text x="63" y="498.9" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">web/checkout/</text>
+<text x="266.84" y="498.9" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="700">✓</text>
+<text x="63" y="715.9" fill="#172131" dy="32" font-family="Arial, sans-serif" font-size="32" font-weight="700">useCart.ts</text>
+<text x="63" y="762.1" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+14  −0 · added</text>
+<rect x="312.84" y="477.9" fill="#80a3fc" width="262.84" height="326.1" rx="12"/>
+<text x="333.84" y="498.9" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">web/styles/</text>
+<text x="333.84" y="715.9" fill="#172131" dy="32" font-family="Arial, sans-serif" font-size="32" font-weight="700">cart.css</text>
+<text x="333.84" y="762.1" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+9  −5</text>
+<rect x="583.69" y="108" fill="#50c7a6" width="318.89" height="387.46" rx="12"/>
+<text x="604.69" y="129" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">api/routes/</text>
+<text x="604.69" y="407.36" fill="#172131" dy="32" font-family="Arial, sans-serif" font-size="32" font-weight="700">orders.ts</text>
+<text x="604.69" y="453.56" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+14  −6</text>
+<rect x="583.69" y="503.46" fill="#76dabb" width="201.48" height="300.54" rx="12"/>
+<text x="599.69" y="519.46" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">api/</text>
+<text x="752.17" y="519.46" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="700">✓</text>
+<text x="599.69" y="726.1" fill="#172131" dy="28" font-family="Arial, sans-serif" font-size="28" font-weight="700">price.ts</text>
+<text x="599.69" y="766.9" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+7  −3</text>
+<rect x="793.17" y="503.46" fill="#92e3cc" width="109.41" height="300.54" rx="12"/>
+<text x="802.17" y="512.46" fill="#172131" dy="12" font-family="Arial, sans-serif" font-size="12" font-weight="500">api/</text>
+<text x="876.58" y="512.46" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="700">✓</text>
+<text x="802.17" y="757.5" fill="#172131" dy="15" font-family="Arial, sans-serif" font-size="15" font-weight="700">legacy.ts</text>
+<text x="802.17" y="780.75" fill="#172131" dy="12" font-family="Arial, sans-serif" font-size="12" font-weight="500">+0  −4</text>
+<rect x="910.58" y="108" fill="#ffbc46" width="247.04" height="346.81" rx="12"/>
+<text x="930.58" y="128" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">tests/</text>
+<text x="930.58" y="378.11" fill="#172131" dy="24" font-family="Arial, sans-serif" font-size="24" font-weight="700">checkout.test.ts</text>
+<text x="930.58" y="413.51" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+14  −0 · added</text>
+<rect x="1165.61" y="108" fill="#ffcf70" width="192.39" height="346.81" rx="12"/>
+<text x="1181.61" y="124" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">tests/</text>
+<text x="1181.61" y="382.11" fill="#172131" dy="24" font-family="Arial, sans-serif" font-size="24" font-weight="700">price.test.ts</text>
+<text x="1181.61" y="417.51" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+8  −3 · renamed</text>
+<rect x="910.58" y="462.81" fill="#fc8266" width="280.84" height="215.78" rx="12"/>
+<text x="931.58" y="483.81" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">docs/</text>
+<text x="931.58" y="590.48" fill="#172131" dy="32" font-family="Arial, sans-serif" font-size="32" font-weight="700">checkout.md</text>
+<text x="931.58" y="636.68" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">+7  −3</text>
+<rect x="910.58" y="686.58" fill="#ff9d82" width="280.84" height="117.42" rx="12"/>
+<text x="929.58" y="705.58" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">docs/</text>
+<text x="1155.41" y="705.58" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="700">✓</text>
+<text x="929.58" y="727" fill="#172131" dy="25" font-family="Arial, sans-serif" font-size="25" font-weight="700">cart.png</text>
+<text x="929.58" y="763.75" fill="#172131" dy="17" font-family="Arial, sans-serif" font-size="17" font-weight="500">binary</text>
+<rect x="1199.41" y="462.81" fill="#ae94ef" width="158.59" height="341.19" rx="12"/>
+<text x="1212.41" y="475.81" fill="#172131" dy="15" font-family="Arial, sans-serif" font-size="15" font-weight="500">theme/</text>
+<text x="1212.41" y="741.2" fill="#172131" dy="21" font-family="Arial, sans-serif" font-size="21" font-weight="700">tokens.json</text>
+<text x="1212.41" y="772.55" fill="#172131" dy="15" font-family="Arial, sans-serif" font-size="15" font-weight="500">+5  −4</text>
+<rect x="44" y="852" fill="#345fdd" width="14" height="14" rx="4"/>
+<text x="66" y="848" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="500">web</text>
+<rect x="194" y="852" fill="#50c7a6" width="14" height="14" rx="4"/>
+<text x="216" y="848" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="500">api</text>
+<rect x="344" y="852" fill="#ffbc46" width="14" height="14" rx="4"/>
+<text x="366" y="848" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="500">tests</text>
+<rect x="494" y="852" fill="#fc8266" width="14" height="14" rx="4"/>
+<text x="516" y="848" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="500">docs</text>
+<rect x="644" y="852" fill="#ae94ef" width="14" height="14" rx="4"/>
+<text x="666" y="848" fill="#172131" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="500">theme</text>
+<text x="1010" y="848" fill="#495669" dy="16" font-family="Arial, sans-serif" font-size="16" font-weight="500">Weighted by line changes</text>
+</g>
+</svg>

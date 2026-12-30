@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>DiffQuilt · Git review map</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23345fdd' d='M0 0h15v15H0z'/%3E%3Cpath fill='%2350c7a6' d='M17 0h15v15H17z'/%3E%3Cpath fill='%23ffbc46' d='M0 17h15v15H0z'/%3E%3Cpath fill='%23fc8266' d='M17 17h15v15H17z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="container top">
+      <div class="brand">
+        <svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="#345fdd" d="M1 6a5 5 0 0 1 5-5h11v16H1z"/>
+          <path fill="#43bf9e" d="M19 1h11a5 5 0 0 1 5 5v11H19z"/>
+          <path fill="#ffb936" d="M1 19h16v16H6a5 5 0 0 1-5-5z"/>
+          <path fill="#fb7659" d="M19 19h16v11a5 5 0 0 1-5 5H19z"/>
+          <path fill="white" d="M1 17 17 1v16zm18 18 16-16H19z" opacity=".3"/>
+        </svg>
+        DiffQuilt
+      </div>
+      <div class="local"><i data-icon="shield"></i><span data-i="local"></span></div>
+      <div class="actions">
+        <button id="help" class="quiet"><i data-icon="help"></i><span data-i="help"></span></button>
+        <button id="language" class="quiet"><i data-icon="language"></i><span></span></button>
+        <a id="source" class="quiet icon" href="https://github.com/yeliuben-cloud/diffquilt" target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub"><i data-icon="code"></i></a>
+      </div>
+    </div>
+  </header>
+  <main class="container">
+    <noscript>DiffQuilt needs JavaScript to parse a patch locally. 请启用 JavaScript。</noscript>
+    <section class="intro" aria-labelledby="title">
+      <div class="identity">
+        <div class="name"><h1 id="title" dir="auto"></h1><button class="quiet icon" id="rename" data-label="rename"><i data-icon="edit"></i></button><span id="sample" data-i="sample"></span></div>
+        <div class="summary" id="stats"></div>
+      </div>
+      <div class="actions tools">
+        <button id="paste"><i data-icon="clipboard"></i><span data-i="paste"></span></button>
+        <button id="open"><i data-icon="folder"></i><span data-i="open"></span></button>
+        <button id="export" class="primary"><i data-icon="download"></i><span data-i="export"></span><i data-icon="down"></i></button>
+      </div>
+      <input type="file" hidden id="file" accept=".diff,.patch,.txt,.json">
+    </section>
+    <div class="workspace">
+      <section class="card quilt" aria-labelledby="map-heading">
+        <div class="toolbar">
+          <h2 id="map-heading"><i data-icon="grid"></i><span data-i="map"></span></h2>
+          <div class="switch">
+            <button data-i="lines" id="weighted" aria-pressed="true"></button>
+            <button data-i="equal" id="equal" aria-pressed="false"></button>
+          </div>
+        </div>
+        <div class="map" id="map"></div>
+        <div class="legend-area">
+          <div id="legend" class="legend"></div>
+          <div id="pager" hidden>
+            <button class="quiet icon" id="previous" data-label="previous"><i data-icon="back"></i></button>
+            <span id="number"></span>
+            <button class="quiet icon" id="next" data-label="next"><i data-icon="forward"></i></button>
+          </div>
+        </div>
+      </section>
+      <section class="card queue" aria-labelledby="queue-heading">
+        <div class="toolbar">
+          <h2 id="queue-heading"><i data-icon="list"></i><span data-i="queue"></span></h2>
+          <span id="progressText"></span>
+        </div>
+        <progress id="progress" max="1" value="0" data-label="progress"></progress>
+        <div class="filter">
+          <label><i data-icon="search"></i><input type="search" id="query" autocomplete="off" spellcheck="false" data-label="filter"></label>
+          <select id="status" data-label="status">
+            <option value="any" data-i="any"></option>
+            <option value="todo" data-i="todo"></option>
+            <option value="done" data-i="done"></option>
+            <option value="notes" data-i="notes"></option>
+          </select>
+        </div>
+        <div class="rows" id="rows"></div>
+        <div class="queue-bottom">
+          <span id="showing"></span>
+          <button class="quiet" id="reset" data-i="reset"></button>
+        </div>
+      </section>
+      <section id="inspector" class="inspector card" aria-label="File details">
+        <div class="selected">
+          <span class="path-label" id="fileKind"></span>
+          <h3 dir="auto" id="path"></h3>
+          <small id="prevPath"></small>
+        </div>
+        <div class="actions">
+          <button id="note"><i data-icon="note"></i><span data-i="note"></span></button>
+          <button id="toggle" class="dark"><i data-icon="check"></i><span></span></button>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <span><i data-icon="drop"></i><span data-i="drop"></span></span>
+      <button id="loadDemo" class="quiet" data-i="demo"></button>
+    </footer>
+  </main>
+  <div id="drag" hidden><span data-i="dropNow"></span></div>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="toolbar">
+      <h2 id="dialogTitle"></h2>
+      <button id="close" class="quiet icon" data-label="close"><i data-icon="x"></i></button>
+    </div>
+    <div id="content"></div>
+    <p id="formError" role="alert" hidden></p>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <script src="patch.js"></script>
+  <script src="quilt.js"></script>
+  <script src="demo.js"></script>
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+/dist/
+/node_modules/
+*.diff
+*.patch
+*.quilt.json
+diffquilt-*.md
+diffquilt-*.png
+diffquilt-*.svg
+diffquilt-*.excalidraw
+.DS_Store
+Thumbs.db
