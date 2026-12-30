@@ -11,7 +11,8 @@
   const MAX_NOTE = 500;
   const kinds = ["modified", "added", "deleted", "renamed", "copied", "mode"];
   const encoder = new TextEncoder();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  // Git names are byte strings. A leading U+FEFF inside a quoted path is data.
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
   // Git core.quotePath emits C escapes, including octal *bytes* for UTF-8.
   function unquote(value) {
@@ -173,12 +174,18 @@
 
   const fields = ["path", "before", "kind", "binary", "added", "removed", "hunks", "done", "note"];
   function snapshot(title, files) {
-    const board = JSON.stringify({
+    const state = {
       format: "diffquilt/1", title,
       files: files.map(file => Object.fromEntries(fields.map(k => [k, file[k]])))
-    }, null, 2) + "\n";
-    if (encoder.encode(board).length > MAX_BYTES) throw Error("too-large");
-    return board;
+    };
+    // Keep the readable form whenever it fits. Near the 8 MiB safety limit,
+    // indentation alone can reject an otherwise valid 2,000-file board.
+    const pretty = JSON.stringify(state, null, 2) + "\n";
+    if (encoder.encode(pretty).length <= MAX_BYTES) return pretty;
+    const compact = JSON.stringify(state);
+    const size = encoder.encode(compact).length;
+    if (size > MAX_BYTES) throw Error("too-large");
+    return size === MAX_BYTES ? compact : compact + "\n";
   }
 
   function restore(text) {

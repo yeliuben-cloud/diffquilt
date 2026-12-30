@@ -80,6 +80,47 @@ test("file count and byte limits", () => {
   assert.throws(() => P.restore("A".repeat(P.MAX_BYTES + 1)), /too-large/);
 });
 
+test("large valid boards fall back to compact JSON before the byte limit", () => {
+  const files = Array.from({ length: P.MAX_FILES }, (_, id) => ({
+    id, path: "x".repeat(4050 - String(id).length) + id, before: null,
+    kind: "added", binary: false, added: 0, removed: 0, hunks: 0,
+    done: false, note: ""
+  }));
+  const board = P.snapshot("Large board", files);
+  assert.ok(Buffer.byteLength(board) <= P.MAX_BYTES);
+  assert.equal(board[0], "{");
+  assert.equal(board.includes("\n  \"format\""), false);
+  assert.equal(P.restore(board).files.length, P.MAX_FILES);
+});
+
+test("exactly 8 MiB round-trips even when a final LF would overflow", () => {
+  const files = Array.from({ length: P.MAX_FILES }, (_, i) => ({
+    path: String(i).padStart(4050, "a"), before: null, kind: "added", binary: false,
+    added: 0, removed: 0, hunks: 0, done: false, note: i === 0 ? "界" : ""
+  }));
+  const title = "边界";
+  let left = P.MAX_BYTES - Buffer.byteLength(JSON.stringify({ format: "diffquilt/1", title, files }));
+  assert.ok(left > 0);
+  for (const f of files.slice(1)) {
+    f.note = "a".repeat(Math.min(left, P.MAX_NOTE));
+    left -= f.note.length;
+    if (!left) break;
+  }
+  assert.equal(left, 0);
+  const board = P.snapshot(title, files);
+  assert.equal(Buffer.byteLength(board), P.MAX_BYTES);
+  assert.equal(P.restore(board).files[0].note, "界");
+  files[0].note += "x";
+  assert.throws(() => P.snapshot(title, files), /too-large/);
+});
+
+test("renamed paths keep U+FEFF when it is part of the file name", () => {
+  const [entry] = P.parse('diff --git "a/\\357\\273\\277old" "b/\\357\\273\\277new"\n' +
+    'similarity index 100%\nrename from "\\357\\273\\277old"\nrename to "\\357\\273\\277new"\n');
+  assert.equal(entry.before, "\uFEFFold");
+  assert.equal(entry.path, "\uFEFFnew");
+});
+
 test("review round trip preserves notes, ignores unknown fields and reassigns ids", () => {
   const files = sample();
   files[0].done = true;
