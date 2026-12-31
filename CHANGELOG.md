@@ -1,0 +1,22 @@
+# Changelog
+
+## 1.2.0 — 2026-12-31
+
+- Save a filtered review copy from the browser while keeping a separate full-board export.
+- Select pending, reviewed or annotated files with `--only` in the CLI. Masking preserves the numbers from the original board.
+- Added an eleven-file checkout exercise with English and Simplified Chinese instructions.
+
+## 1.1.1 — 2026-12-30
+
+- Keep valid review snapshots under the 8 MiB limit by falling back to compact JSON when the readable form is too large.
+- Preserve a leading U+FEFF when it is part of a quoted Git path.
+- Added regression coverage for the exact 8 MiB boundary and quoted paths.
+
+## 1.1.0 — 2026-12-30
+
+- Added optional masking of paths and removal of notes for every export format.
+- Kept masked names stable across pages and filters while preserving the open review state.
+
+## 1.0.0 — 2026-12-30
+
+- Initial offline review map, CLI, saved `.quilt.json` files and editable Excalidraw export.

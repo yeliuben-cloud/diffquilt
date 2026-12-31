@@ -365,3 +365,63 @@ test("real Git patches agree with git diff --numstat -z", t => {
     assert.equal(files.find(f => f.path === "obsolete").kind, "deleted");
   }
 });
+
+test("CLI status filters match the saved handoff and leave it intact", () => {
+  const file = path.join(__dirname, "examples", "checkout.quilt.json");
+  const input = fs.readFileSync(file, "utf8");
+  const board = P.restore(input);
+  assert.deepEqual(P.stats(board.files), { count: 11, done: 4, added: 100, removed: 37 });
+  for (const [status, n] of [["pending", 7], ["reviewed", 4], ["noted", 2]]) {
+    const result = cli(["--only", status, "--format", "json", file]);
+    assert.equal(result.status, 0, result.stderr);
+    const rows = P.restore(result.stdout).files;
+    assert.equal(rows.length, n);
+    assert.ok(rows.every(f => status === "noted" ? f.note : f.done === (status === "reviewed")));
+    assert.deepEqual(rows.map(f => f.id), [...rows.keys()]);
+  }
+  assert.equal(fs.readFileSync(file, "utf8"), input);
+});
+
+test("note filtering retains board-wide aliases even when notes are stripped", () => {
+  const files = sample();
+  files[0].note = "   ";
+  files[7].note = "TODO_PRIVATE";
+  files[7].done = true;
+  const input = P.snapshot("PRIVATE", files);
+  for (const format of ["md", "json", "svg", "excalidraw"]) {
+    const result = cli(["--only", "noted", "--mask", "--format", format], input);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /File 008/);
+    assert.doesNotMatch(result.stdout, /PRIVATE|File 001|price\.test|sum\.test/);
+    if (format === "json") {
+      const board = P.restore(result.stdout);
+      assert.equal(board.files.length, 1);
+      assert.equal(board.files[0].done, true);
+      assert.equal(board.files[0].note, "");
+    }
+  }
+});
+
+test("pagination follows filtering across a page boundary", () => {
+  const files = P.parse(Array.from({ length: 50 }, (_, i) => emptyFile("x/f" + i)).join(""));
+  for (const f of files) f.done = !!(f.id % 2);
+  const input = P.snapshot("Test", files);
+  const args = ["--only", "pending", "--mask", "--format", "svg"];
+  assert.match(cli(args, input).stderr, /choose --page/);
+  const last = cli([...args, "--page", "2"], input);
+  assert.equal(last.status, 0, last.stderr);
+  assert.match(last.stdout, /File 049/);
+  assert.doesNotMatch(last.stdout, /File 050|File 025/);
+  const all = cli(["--only", "reviewed"], input);
+  assert.match(all.stdout, /25\/25 reviewed/);
+});
+
+test("invalid or empty selections cannot produce an unusable review", () => {
+  for (const args of [["--only"], ["--only", "bad"], ["--only", "pending", "--only", "noted"],
+    ["--only", "reviewed", "--format", "json"], ["--only", "noted", "--format", "svg"]]) {
+    const result = cli(args, change);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /--only/);
+  }
+});

@@ -20,6 +20,12 @@ git diff --no-color --output=work.diff HEAD
 
 The command includes staged and unstaged changes to tracked files. For a staged-only patch, use `git diff --cached --no-color --output=staged.diff`. For a branch, compare against your base, for example `git diff --no-color --output=branch.diff main...HEAD`. Keep raw patch files out of commits. They can contain source code and secrets.
 
+## Review workflow
+
+Download the [sample review](examples/checkout.quilt.json) with **Download raw file** and drop it in the app. Four of eleven files are reviewed. Choose **Pending → Export → Filtered review copy** to hand off just the seven remaining files. The copy includes all matching pages and keeps the title and notes unless masking is on. **Review file** always saves the whole board. Keep a full copy because exported subsets do not sync or merge.
+
+[Follow the example step by step](docs/REVIEW-WORKFLOW.md) · [Release history](CHANGELOG.md)
+
 ## Read the map
 
 Colors group top-level folders. In **By lines** mode, area reflects additions plus deletions on the current page. Weights are clamped to 0.45–3 times the page average so small changes and binary files stay clickable. Use **Equal tiles** for an inventory. The review queue shows exact counts. A large file may just be generated code. Read the diff itself before marking it reviewed.
@@ -31,7 +37,7 @@ The top counters cover the whole board. Search matches current and previous path
 | Excalidraw | Current page | Each tile is a group of editable rectangles and text. Open it in Excalidraw and move a group to plan the review. |
 | SVG or PNG | Current page | A scalable poster or a 2800 × 1828 image, without notes. |
 | Markdown | All matching files | Task list with paths, change types, counts, review status and notes. |
-| `.quilt.json` | Whole board | A portable snapshot with the title, file metadata, notes and progress. |
+| `.quilt.json` | Whole board or an explicit filtered copy | A portable snapshot with the title, file metadata, notes and progress. |
 
 **Privacy.** Parsing and exporting run locally. No API token, telemetry, external fonts or runtime packages. The app keeps review state in memory. The GitHub link opens this repository when clicked. DiffQuilt omits hunk contents from exports. Paths, titles, and anything you type in notes can still be sensitive. Inspect exports before sharing, including before opening a file in a hosted editor.
 
@@ -51,8 +57,12 @@ node cli.cjs --title "Checkout" --format excalidraw work.diff > board.excalidraw
 node cli.cjs --format md saved.quilt.json > review.md
 node cli.cjs --mask --format svg saved.quilt.json > shared.svg
 git diff --no-color HEAD | node cli.cjs --format json > work.quilt.json
+node cli.cjs --only pending --format json examples/checkout.quilt.json > pending.quilt.json
+node cli.cjs --only noted --mask examples/checkout.quilt.json > notes-review.md
 node cli.cjs --help
 ```
+
+`--only pending`, `--only reviewed` and `--only noted` select rows from the original board before pagination. With `--mask`, exported aliases keep their board-wide numbers and notes are removed. Empty selections exit 1 without writing a report. Use a new output path each time. Shell redirection opens the destination before the command runs.
 
 Maps show up to 24 file sections per page. For longer patches, specify `--page 1`, `--page 2`, and so on with SVG or Excalidraw. Add `--equal` to give every tile equal area. The default output is Markdown. PNG export uses a browser canvas.
 

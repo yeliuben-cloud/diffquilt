@@ -3,6 +3,7 @@
 *.diff
 *.patch
 *.quilt.json
+!examples/checkout.quilt.json
 diffquilt-*.md
 diffquilt-*.png
 diffquilt-*.svg

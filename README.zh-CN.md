@@ -27,6 +27,12 @@ git diff --no-color --output=branch.diff main...HEAD
 
 原始补丁可能含有源码和密钥，请妥善保管，避免误提交到仓库。
 
+## 把剩下的工作交给下一位审查者
+
+下载[示例审查文件](examples/checkout.quilt.json)，拖进离线页面。11 个文件中有 4 个已审查。选择待审查状态，点击 **导出 → 筛选结果副本**，得到包含全部 7 个待审查文件的独立副本。未启用隐藏时，标题、路径和备注都会保留。**审查文件** 始终保存整个看板。副本不会自动同步或合并，请另存完整版本。
+
+[逐步练习](docs/REVIEW-WORKFLOW.zh-CN.md) · [版本记录](CHANGELOG.md)
+
 ## 怎么读地图
 
 相同色系表示相同的顶层目录。默认按当前页每个文件的新增和删除行数之和计算权重。为了能点到小改动和二进制文件，权重限制在本页平均值的 0.45 至 3 倍之间。要逐个清点文件，可以切换到 **等面积**。清单显示准确行数，顶部统计覆盖整个看板。改动量不能代表风险，审查时还需要阅读原始代码。
@@ -36,7 +42,7 @@ git diff --no-color --output=branch.diff main...HEAD
 | Excalidraw | 当前页 | 每个色块是一组可编辑的形状和文字，方便在白板上移动和批注 |
 | SVG 或 PNG | 当前页 | 矢量图或 2800 × 1828 的图片，不含备注 |
 | Markdown | 全部筛选结果 | 路径、变更类型、增删行数、勾选状态和备注 |
-| `.quilt.json` | 整个看板 | 标题、文件信息、进度和备注，用于恢复审查 |
+| `.quilt.json` | 整个看板或单独导出的筛选结果 | 标题、文件信息、进度和备注，用于恢复审查 |
 
 **隐私提醒**　解析和导出都在本地完成，不用登录或提供令牌。看板仅保存在当前标签页的内存中，没有遥测。点击源码链接会打开 GitHub。导出文件不包含补丁正文，但路径、标题、手写备注仍可能包含敏感信息。分享文件或在在线白板中打开前，请先检查内容。
 
@@ -56,8 +62,12 @@ node cli.cjs --title "结账改版" --format excalidraw work.diff > board.excali
 node cli.cjs --format md saved.quilt.json > review.md
 node cli.cjs --mask --format svg saved.quilt.json > shared.svg
 git diff --no-color HEAD | node cli.cjs --format json > work.quilt.json
+node cli.cjs --only pending --format json examples/checkout.quilt.json > pending.quilt.json
+node cli.cjs --only noted --mask examples/checkout.quilt.json > notes-review.md
 node cli.cjs --help
 ```
+
+`--only pending`、`--only reviewed` 和 `--only noted` 分别筛选待审查、已审查和有备注的文件。先按原始内容筛选，再分页。搭配 `--mask` 时保留整张看板的编号，移除备注。没有匹配项时退出码为 1，标准输出为空。重定向会提前打开目标文件，请勿使用原文件名。
 
 每页最多 24 个文件段。导出多页 SVG 或 Excalidraw 时，请加上 `--page 1`、`--page 2` 等页码。加 `--equal` 可生成等面积色块。默认输出 Markdown，PNG 需要在浏览器里导出。
 

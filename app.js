@@ -104,7 +104,7 @@
     switch ($("status").value) {
       case "todo": return !f.done;
       case "done": return f.done;
-      case "notes": return !!f.note;
+      case "notes": return !!f.note.trim();
       default: return true;
     }
   }
@@ -455,7 +455,11 @@
           async () => saveFile(await makePNG(Q.svg(tiles, options)), suffix + ".png", board.title), tiles.length),
         choice("md", "list", t("filtered") + " · " + sizeText(matches.length) + " · " + t(maskExports ? "noNotes" : "hasNotes"),
           () => download(Q.markdown(matches, options), ".md", "text/markdown"), matches.length),
-        choice("state", "save", t("all") + " · " + t(maskExports ? "maskedCopy" : "resume"),
+        ...(matches.length > 0 && matches.length < board.files.length ? [
+          choice("subset", "save", t("filtered") + " · " + sizeText(matches.length) + " · " + t(maskExports ? "noNotes" : "hasNotes"),
+            () => download(P.snapshot(board.title, matches), "-subset.quilt.json", "application/json"))
+        ] : []),
+        choice("state", "save", t("all") + " · " + sizeText(board.files.length) + " · " + t(maskExports ? "noNotes" : "resume"),
           () => download(P.snapshot(board.title, board.files), ".quilt.json", "application/json"))
       );
     }
