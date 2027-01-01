@@ -219,6 +219,10 @@ dialog code { display: block; padding: 10px 12px; background: var(--faint); font
 .coverage-actions{justify-content:flex-end}
 .coverage-totals{display:grid;gap:4px;background:#eef3ff;border-radius:10px;color:#2d4b94;padding:14px;font-size:13px}
 .coverage-totals strong{font-size:20px}
+.batch-scope{justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px}
+.batch-scope select{height:34px;padding-inline:10px}
+.coverage-group .batch-preview{overflow-wrap:anywhere;line-height:1.5}
+.coverage-list button.coverage-group:hover{border-color:var(--primary);background:#f5f8ff}
 .coverage-list{display:grid;gap:7px;grid-template-columns:minmax(0,1fr);max-height:35vh;overflow:auto;padding:3px}
 #content .coverage-group{height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;white-space:normal;align-items:center;text-align:left;padding:11px 12px;border-radius:9px;border:1px solid var(--edge);font-size:13px}
 .coverage-group strong{overflow-wrap:anywhere}

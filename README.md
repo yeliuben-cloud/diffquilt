@@ -43,6 +43,21 @@ node cli.cjs --folder web/checkout --format json examples/checkout.quilt.json > 
 
 `--depth` accepts 1 through 8 or `full` for the two coverage formats. A directory report is a summary, so it cannot be reopened as a review. `--folder` works with every format. Give a case-sensitive, slash-separated folder relative to the repository without a trailing slash. It selects that entire subtree. Use `.` for top-level files only. Filters run before pagination. A report for a subset says **Filtered selection**.
 
+## Split pending work between reviewers
+
+Open the [checkout review](examples/checkout.quilt.json), choose **Export → Split pending work** and set **Batches** to 3. Seven pending files across all matching pages form [three checklists](examples/checkout-batches.md) with weights **24, 23 and 22**. Choose one or all batches to export. Click an unmasked batch to pin its files in the queue. Checkboxes still update the main board. **Clear filters** releases the batch.
+
+```sh
+node cli.cjs --format batches --batches 3 examples/checkout.quilt.json
+node cli.cjs --format batches-json --batches 3 --batch 2 --mask examples/checkout.quilt.json
+```
+
+Each changed text line counts once. A binary or zero-line change counts as one unit. The heaviest pending file goes to the lightest batch, breaking ties by fewer files and then batch number. Equal files keep the original board order. This approximates workload. Read the assignments before dividing tasks, especially for complex changes or assets.
+
+- Request 1–32 batches (default 2). Empty groups are omitted. Use `--batch N` for one group's details. The JSON `count` describes the full split, even in a single-group export. `number` identifies a file by its one-based position on the original board.
+- `--folder` and `--only noted` narrow the queue before splitting. Reviewed files always stay out. Pinned groups are temporary. Export all planned assignments before marking files, since replanning considers the remaining work.
+- Batch reports omit previous paths, notes and the review title. **Hide paths** or `--mask` replaces current paths with board-wide aliases. Counts, group labels and original row numbers remain visible. Batch JSON is an assignment report. Use `.quilt.json` to resume a review.
+
 ## Read the map
 
 Colors group top-level folders. In **By lines** mode, area reflects additions plus deletions on the current page. Weights are clamped to 0.45–3 times the page average so small changes and binary files stay clickable. Use **Equal tiles** for an inventory. The review queue shows exact counts. A large file may just be generated code. Read the diff itself before marking it reviewed.
@@ -53,6 +68,7 @@ The top counters cover the whole board. Search matches current and previous path
 | --- | --- | --- |
 | Excalidraw | Current page | Each tile is a group of editable rectangles and text. Open it in Excalidraw and move a group to plan the review. |
 | SVG or PNG | Current page | A scalable poster or a 2800 × 1828 image, without notes. |
+| Split pending work | Matching pending files | Markdown or JSON for all batches or one selected batch. |
 | Directory progress | All matching files | Markdown or JSON aggregates with optional directory aliases. |
 | Markdown | All matching files | Task list with paths, change types, counts, review status and notes. |
 | `.quilt.json` | Whole board or an explicit filtered copy | A portable snapshot with the title, file metadata, notes and progress. |
@@ -61,7 +77,7 @@ The top counters cover the whole board. Search matches current and previous path
 
 ## Share progress without names or notes
 
-In **Export**, check **Mask names and remove notes**. All five formats use a neutral title and numbered paths. For example, a rename from `tests/sum.test.ts` to `tests/price.test.ts` might appear as `Group 03/Previous 001` → `Group 03/File 008`. Numbers stay consistent across pages and filters on the same board.
+In **Export**, check **Mask names and remove notes**. Maps, checklists and saved reviews use a neutral title and numbered paths. For example, a rename from `tests/sum.test.ts` to `tests/price.test.ts` might appear as `Group 03/Previous 001` → `Group 03/File 008`. Numbers stay consistent across pages and filters on the same board.
 
 Your open review stays intact. **Save a separate review file with the box unchecked** if you need the original names or notes later. A masked copy cannot restore them. The setting stays on for subsequent exports in this tab until you turn it off. Check the result before sharing. Grouping, change types, line counts and review progress can still identify a change.
 
@@ -93,7 +109,7 @@ Maps show up to 24 file sections per page. For longer patches, specify `--page 1
 ## Build and test
 
 ```sh
-node --test test.cjs
+node --test test.cjs batches.test.cjs
 node build.cjs
 ```
 

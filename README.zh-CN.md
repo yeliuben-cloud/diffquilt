@@ -50,6 +50,21 @@ node cli.cjs --folder web/checkout --format json examples/checkout.quilt.json > 
 
 `--depth` 仅用于两种目录报告，接受 1 至 8 或 `full`。目录汇总无法作为审查文件重新载入。`--folder` 支持所有导出格式，接受区分大小写、不带末尾斜杠的相对目录名，包含整个子树。用 `.` 单独选择根目录文件。先筛选再分页，局部报告会标注 **Filtered selection**。
 
+## 把待审文件分给多人
+
+打开[结账示例](examples/checkout.quilt.json)，在 **导出 → 拆分待审文件** 中把批次数设为 3。全部筛选页中的 7 个待审文件会分成[三份清单](examples/checkout-batches.md)，权重分别为 **24、23、22**。可导出全部批次或只导出一组。未隐藏路径时，点选一组即可将它固定在队列中。勾选文件仍会更新整张看板。点击 **清除筛选** 返回整板。
+
+```sh
+node cli.cjs --format batches --batches 3 examples/checkout.quilt.json
+node cli.cjs --format batches-json --batches 3 --batch 2 --mask examples/checkout.quilt.json
+```
+
+每行增删算 1 个单位。二进制文件和零行改动的文件各算 1。先处理权重大的文件，每次放到当前总权重最小的一组。权重相同时依次优先选文件较少、编号较小的组。相同权重的文件按原始顺序处理。行数只能粗略估算工作量，复杂逻辑或素材请另行判断。
+
+- 批次数可设为 1 至 32，默认 2。空批次自动省略。`--batch N` 只导出第 N 批明细，JSON 的 `count` 仍表示整次分组的实际批次数。文件 `number` 是从 1 开始的整板行号。
+- 可用 `--folder` 和 `--only noted` 先缩小范围。已审文件始终排除。批次仅临时固定，重新分组会按剩余文件计算。需要分给多个人时，在修改状态之前先保存分配结果。
+- 批次报告会去掉旧路径、备注和标题。勾选 **隐藏路径** 或传入 `--mask`，当前路径会替换为整板代号。计数、分组和行号仍然可见。批次 JSON 用于交接，恢复看板请保存 `.quilt.json`。
+
 ## 怎么读地图
 
 相同色系表示相同的顶层目录。默认按当前页每个文件的新增和删除行数之和计算权重。为了能点到小改动和二进制文件，权重限制在本页平均值的 0.45 至 3 倍之间。要逐个清点文件，可以切换到 **等面积**。清单显示准确行数，顶部统计覆盖整个看板。改动量不能代表风险，审查时还需要阅读原始代码。
@@ -58,6 +73,7 @@ node cli.cjs --folder web/checkout --format json examples/checkout.quilt.json > 
 | --- | --- | --- |
 | Excalidraw | 当前页 | 每个色块是一组可编辑的形状和文字，方便在白板上移动和批注 |
 | SVG 或 PNG | 当前页 | 矢量图或 2800 × 1828 的图片，不含备注 |
+| 拆分待审文件 | 筛选结果中所有待审文件 | 导出单个或全部批次的 Markdown 或 JSON |
 | 目录审查进度 | 全部筛选结果 | Markdown 或 JSON 目录汇总，可隐藏目录名称 |
 | Markdown | 全部筛选结果 | 路径、变更类型、增删行数、勾选状态和备注 |
 | `.quilt.json` | 整个看板或单独导出的筛选结果 | 标题、文件信息、进度和备注，用于恢复审查 |
@@ -66,7 +82,7 @@ node cli.cjs --folder web/checkout --format json examples/checkout.quilt.json > 
 
 ## 只分享进度，隐藏名称和备注
 
-打开 **导出**，勾选 **隐藏名称并移除备注**。五种格式都会改用通用标题和编号路径。例如，把 `tests/sum.test.ts` 改名为 `tests/price.test.ts` 的记录，在副本里可能显示为 `Group 03/Previous 001` → `Group 03/File 008`。同一看板内，翻页和筛选不会改变编号。
+打开 **导出**，勾选 **隐藏名称并移除备注**。地图、清单和看板副本会改用通用标题和编号路径。例如，把 `tests/sum.test.ts` 改名为 `tests/price.test.ts` 的记录，在副本里可能显示为 `Group 03/Previous 001` → `Group 03/File 008`。同一看板内，翻页和筛选不会改变编号。
 
 当前看板仍保留原始内容。**需要保留原名和备注时，请取消勾选，另存一份审查文件。** 隐藏后的副本无法还原这些信息。勾选状态会在当前标签页内保持，直到手动取消。导出的分组、变更类型、增删行数和审查进度仍可能让人认出具体改动，分享前请先检查。
 
@@ -98,7 +114,7 @@ node cli.cjs --help
 ## 构建与测试
 
 ```sh
-node --test test.cjs
+node --test test.cjs batches.test.cjs
 node build.cjs
 ```
 

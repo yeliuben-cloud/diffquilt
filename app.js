@@ -46,6 +46,7 @@
   const delta = f => f.binary ? t("binary") : Q.change(f) === 0 ? t(f.kind) : "+" + f.added + "  −" + f.removed;
   let files = [], title, demo, inks, selected, filtered, visible;
   let equal = false, page = 0, folder = null, changed = false, toastTimer;
+  let pinned = null, requestedBatches = 2;
   let maskExports = false, folderDepth = 1, reportDepth = 1;
   let tileRefs = new Map(), rowRefs = new Map();
 
@@ -228,6 +229,13 @@
   function renderLegend() {
     const legend = $("legend"), scroll = legend.scrollTop;
     legend.replaceChildren();
+    if (pinned) {
+      const b = button("", () => { pinned = null; refilter(); });
+      b.append(node("span", "", t("batch") + " " + pinned.number), icon("x"));
+      label(b, t("reset") + " · " + t("batch") + " " + pinned.number);
+      pressed(b, true);
+      legend.append(b);
+    }
     if (folder !== null && folderDepth !== 1) {
       const b = button("", () => { folder = null; folderDepth = 1; refilter(); });
       b.append(node("span", "", (Q.display(folder) || ".") + "/"), icon("x"));
@@ -249,7 +257,7 @@
   }
   function render() {
     const q = $("query").value.trim().toLowerCase();
-    filtered = files.filter(f => (folder === null || folder === Q.directory(f.path, folderDepth)) &&
+    filtered = files.filter(f => (!pinned || pinned.ids.has(f.id)) && (folder === null || folder === Q.directory(f.path, folderDepth)) &&
       (Q.display(f.path).toLowerCase().includes(q) || (f.before && Q.display(f.before).toLowerCase().includes(q))) && matches(f));
     const total = Math.ceil(filtered.length / Q.PAGE);
     page = Math.max(0, Math.min(page, total - 1));
@@ -271,7 +279,7 @@
     $("progress").value = s.done;
     txt("showing", t("showing") + " " + visible.length + " " + t("of") + " " + sizeText(filtered.length));
     $("coverageView").disabled = !filtered.length;
-    $("reset").disabled = !q && $("status").value === "any" && folder === null;
+    $("reset").disabled = !pinned && !q && $("status").value === "any" && folder === null;
     $("pager").hidden = total <= 1;
     txt("number", page + 1 + " / " + total);
     $("previous").disabled = page === 0;
@@ -284,7 +292,7 @@
     updateSelection(selected);
   }
   function refilter() { page = 0; $("rows").scrollTop = 0; render(); }
-  function clear() { folder = null; folderDepth = 1; $("query").value = ""; $("status").value = "any"; refilter(); }
+  function clear() { pinned = null; folder = null; folderDepth = 1; $("query").value = ""; $("status").value = "any"; refilter(); }
   function toggle(f, focus) {
     f.done = !f.done;
     changed = true;
@@ -422,6 +430,80 @@
       return png;
     } finally { URL.revokeObjectURL(url); }
   }
+  function showBatches() {
+    const settings = node("div", "coverage-settings");
+    const count = node("select"), scope = node("select"), hide = node("input");
+    for (let i = 1; i <= 32; i++) count.append(new Option(String(i), String(i)));
+    count.value = String(requestedBatches);
+    hide.type = "checkbox";
+    hide.checked = maskExports;
+    const number = node("label", "", t("batchCount")), mask = node("label", "mask");
+    number.append(count);
+    mask.append(hide, node("span", "", t("batchMask")));
+    settings.append(number, mask);
+    const headline = node("div", "coverage-totals");
+    headline.setAttribute("aria-live", "polite");
+    const details = node("p"), list = node("div", "coverage-list"), actions = node("div", "coverage-actions");
+    const scopeLabel = node("label", "batch-scope", t("batchScope"));
+    scopeLabel.append(scope);
+    let report;
+    function save(json) {
+      const part = Number(scope.value);
+      const data = part ? Q.selectBatch(report, part) : report;
+      const text = json ? JSON.stringify(data, null, 2) + "\n" : Q.batchesMarkdown(data);
+      saveFile(new Blob([text], { type: (json ? "application/json" : "text/markdown") + ";charset=utf-8" }),
+        json ? ".json" : ".md", part ? "batch-" + part : "batches");
+    }
+    actions.append(button(t("saveProgress"), () => save(false), "primary"), button(t("saveTotals"), () => save(true)));
+    function refresh() {
+      const changedCount = Number(count.value) !== requestedBatches;
+      requestedBatches = Number(count.value);
+      maskExports = hide.checked;
+      report = Q.batches(filtered, { all: files, count: requestedBatches, mask: maskExports });
+      const total = report.groups.reduce((sum, g) => sum + g.files.length, 0);
+      headline.replaceChildren(node("small", "", t(report.scope === "board" ? "all" : "filtered")),
+        node("strong", "", t("todo") + " " + total + " · " + t("batchCount") + " " + report.count));
+      if (report.count < requestedBatches) headline.append(node("span", "", t("batchCapped")));
+      details.textContent = t("batchGuide") + (maskExports ? " " + t("batchPrivate") : "");
+      const selection = changedCount ? "0" : scope.value || "0";
+      scope.replaceChildren(new Option(t("batchAll"), "0"));
+      list.replaceChildren();
+      const largest = Math.max(...report.groups.map(g => g.weight));
+      for (const g of report.groups) {
+        const name = t("batch") + " " + g.number;
+        scope.append(new Option(name, String(g.number)));
+        const item = maskExports ? node("div", "coverage-group") : button("", () => {
+          // Freeze membership even as checkboxes change. Reopen filters to leave the batch.
+          pinned = { number: g.number, ids: new Set(g.files.map(row => row.number - 1)) };
+          folder = null;
+          folderDepth = 1;
+          $("query").value = "";
+          $("status").value = "any";
+          dialog.close();
+          refilter();
+          $("query").focus({ preventScroll: true });
+        }, "coverage-group");
+        const meter = node("progress");
+        meter.max = largest;
+        meter.value = g.weight;
+        meter.setAttribute("aria-hidden", "true");
+        const info = sizeText(g.files.length) + " · " + t("batchWeight") + " " + g.weight + " · " +
+          g.binary + " " + t("binaryCount");
+        const names = g.files.slice(0, 4).map(f => Q.display(f.path)).join(" · ") +
+          (g.files.length > 4 ? " … +" + (g.files.length - 4) : "");
+        item.append(node("strong", "", name), node("span", "", info), meter, node("small", "batch-preview", names));
+        if (!maskExports) label(item, t("batchOpen") + " " + g.number + " · " + info);
+        list.append(item);
+      }
+      scope.value = selection;
+      list.scrollTop = 0;
+    }
+    count.onchange = hide.onchange = refresh;
+    refresh();
+    show(t("split"), settings, headline, details, list, scopeLabel, actions);
+    count.focus();
+  }
+
   // Aggregate the current filter, independently of the 24-tile map page.
   function showCoverage() {
     const settings = node("div", "coverage-settings");
@@ -451,6 +533,7 @@
       saveFile(new Blob([data], { type: mime + ";charset=utf-8" }), json ? ".json" : ".md", "coverage");
     };
     actions.append(button(t("saveProgress"), () => save(false), "primary"), button(t("saveTotals"), () => save(true)));
+    if (filtered.some(f => !f.done)) actions.prepend(button(t("split"), showBatches));
     function refresh() {
       reportDepth = level.value === "full" ? "full" : Number(level.value);
       maskExports = hide.checked;
@@ -538,6 +621,8 @@
           async () => saveFile(await makePNG(Q.svg(tiles, options)), suffix + ".png", board.title), tiles.length),
         choice("md", "list", t("filtered") + " · " + sizeText(matches.length) + " · " + t(maskExports ? "noNotes" : "hasNotes"),
           () => download(Q.markdown(matches, options), ".md", "text/markdown"), matches.length),
+        choice("split", "list", t("splitHint") + " · " + sizeText(matches.filter(f => !f.done).length),
+          showBatches, matches.some(f => !f.done)),
         choice("coverage", "folder", t("coverageHint") + " · " + sizeText(matches.length),
           showCoverage, matches.length),
         ...(matches.length > 0 && matches.length < board.files.length ? [

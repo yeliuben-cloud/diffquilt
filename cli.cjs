@@ -12,7 +12,12 @@ const help = [
   "",
   "  node cli.cjs --format coverage --depth 2 examples/checkout.quilt.json",
   "",
-  "  --format FORMAT                   md (default), svg, excalidraw, json, coverage, coverage-json",
+  "  node cli.cjs --format batches --batches 3 examples/checkout.quilt.json",
+  "",
+  "  --format FORMAT                   md (default), svg, excalidraw, json, coverage, coverage-json,",
+  "                                    batches or batches-json (pending only)",
+  "  --batches 1..32                   number of batches requested, default 2",
+  "  --batch 1..32                     export a single batch from the split",
   "  --depth 1..8|full                 group coverage by parent directory, default 1",
   "  --folder DIR                      select a directory subtree, . for root files only",
   "  --page N                          required for maps over 24 files",
@@ -38,7 +43,7 @@ async function read(stream) {
 async function run(args) {
   if (args.includes("--help") || args.includes("-h")) return help;
   const seen = new Set();
-  let format = "md", title, file, page, only, depth, folder, equal = false, demo = false, mask = false;
+  let format = "md", title, file, page, only, depth, folder, count, batch, equal = false, demo = false, mask = false;
   for (let i = 0; i < args.length; i++) {
     const key = args[i];
     if (key.startsWith("--")) {
@@ -48,7 +53,7 @@ async function run(args) {
     if (key === "--demo") demo = true;
     else if (key === "--mask") mask = true;
     else if (key === "--equal") equal = true;
-    else if (key === "--page" || key === "--title" || key === "--format" || key === "--only" || key === "--depth" || key === "--folder") {
+    else if (key === "--page" || key === "--title" || key === "--format" || key === "--only" || key === "--depth" || key === "--folder" || key === "--batches" || key === "--batch") {
       const value = args[++i];
       if (!value || value.startsWith("--")) throw Error("missing value for " + key);
       if (key === "--only") {
@@ -65,6 +70,11 @@ async function run(args) {
         if (!/^(?:[1-8]|full)$/.test(value)) throw Error("--depth must be 1 through 8 or full");
         depth = value === "full" ? value : Number(value);
       }
+      if (key === "--batches" || key === "--batch") {
+        if (!/^(?:[1-9]|[12]\d|3[0-2])$/.test(value)) throw Error(key + " must be 1 to 32");
+        if (key === "--batches") count = Number(value);
+        else batch = Number(value);
+      }
       if (key === "--page") page = Number(value);
       if (key === "--title") title = value.trim();
       if (key === "--format") format = value;
@@ -74,7 +84,11 @@ async function run(args) {
   if (demo && file) throw Error("choose either a file or --demo");
   if (mask && title !== undefined) throw Error("--mask supplies a neutral title and cannot be used with --title");
   const report = format === "coverage" || format === "coverage-json";
-  if (!report && !["md", "json", "svg", "excalidraw"].includes(format)) throw Error("unknown format");
+  const split = format === "batches" || format === "batches-json";
+  if (!split && (count !== undefined || batch !== undefined)) throw Error("choose batches or batches-json for a split");
+  if (split && (page !== undefined || equal || title !== undefined || only === "reviewed"))
+    throw Error("pending batches do not accept --page, --equal, --title or --only reviewed");
+  if (!report && !split && !["md", "json", "svg", "excalidraw"].includes(format)) throw Error("unknown format");
   if (!report && depth !== undefined) throw Error("--depth is only for directory reports");
   if (report && (page !== undefined || equal || title !== undefined))
     throw Error("directory reports do not accept --page, --equal or --title");
@@ -84,7 +98,7 @@ async function run(args) {
     await read(!file || file === "-" ? process.stdin : fs.createReadStream(file));
   const original = input.trimStart().startsWith("{") ? P.restore(input.trimStart()) :
     { files: P.parse(input), title: demo ? "Checkout refresh" : "Review" };
-  const board = mask && !report ? Q.maskedBoard(original.files) : original;
+  const board = mask && !report && !split ? Q.maskedBoard(original.files) : original;
   title ??= board.title;
   // Select on the original metadata. Resolve aliases on the full board first
   // so note filtering also works on copies whose note text is removed.
@@ -97,6 +111,11 @@ async function run(args) {
     return true;
   });
   if (!files.length) throw Error("no files match --only or --folder");
+  if (split) {
+    const plan = Q.batches(files, { all: original.files, count, mask });
+    const result = batch === undefined ? plan : Q.selectBatch(plan, batch);
+    return format === "batches" ? Q.batchesMarkdown(result) : JSON.stringify(result, null, 2) + "\n";
+  }
   if (report) {
     const totals = Q.coverage(files, { all: original.files, depth, mask });
     return format === "coverage" ? Q.coverageMarkdown(totals) : JSON.stringify(totals, null, 2) + "\n";

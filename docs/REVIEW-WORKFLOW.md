@@ -49,6 +49,10 @@ node cli.cjs --mask --format svg saved.quilt.json > shared.svg
 
 SVG and Excalidraw use one page at a time for large maps. Markdown covers all matching files.
 
+## Divide a queue among three reviewers
+
+Open the saved sample, choose **Export → Split pending work** and ask for three batches. Compare the [assignment sheet](../examples/checkout-batches.md). The third group has 21 changed text lines and one binary file. Select **Batch 3** in the export menu and enable **Hide paths** before saving its checklist. Keep the original board to resolve the aliases. The assignment sheet is a snapshot and cannot merge reviewers' progress automatically.
+
 ## Hand off the busiest directory
 
 1. Reopen the full [checkout example](../examples/checkout.quilt.json). Open **By folder**. The first group is `api`, with 0 of 3 files reviewed.

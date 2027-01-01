@@ -280,6 +280,61 @@
       scope: files.length < all.length ? "filtered" : "board", totals, groups: rows };
   }
 
+  // Largest file first. Use positions in the complete board for stable ties,
+  // including repeated paths and any selection made before opening the planner.
+  function batches(files, { all = files, count = 2, mask = false } = {}) {
+    if (!Number.isInteger(count) || count < 1 || count > 32) throw Error("choose 1 to 32 batches");
+    const selected = new Set(files);
+    if (selected.size !== files.length) throw Error("repeated file in selection");
+    const aliases = mask ? maskedBoard(all).files : null;
+    const queue = [];
+    all.forEach((f, i) => {
+      if (!selected.delete(f) || f.done) return;
+      const lines = f.binary ? 0 : change(f);
+      queue.push({ number: i + 1, path: mask ? aliases[i].path : f.path, binary: f.binary,
+        lines, weight: Math.max(1, lines) });
+    });
+    if (selected.size) throw Error("file outside the review");
+    if (!queue.length) throw Error("no pending files in this selection");
+    queue.sort((a, b) => b.weight - a.weight || a.number - b.number);
+    const groups = Array.from({length: Math.min(count, queue.length)}, (_, i) => ({
+      number: i + 1, weight: 0, lines: 0, binary: 0, files: []
+    }));
+    for (const item of queue) {
+      let pick = groups[0];
+      for (const group of groups) {
+        if (group.weight < pick.weight ||
+            (group.weight === pick.weight && group.files.length < pick.files.length)) pick = group;
+      }
+      pick.files.push(item);
+      pick.weight += item.weight;
+      pick.lines += item.lines;
+      if (item.binary) pick.binary++;
+    }
+    return { format: "diffquilt-batches/1", masked: !!mask, requested: count, count: groups.length,
+      scope: files.length < all.length ? "filtered" : "board", groups };
+  }
+
+  function selectBatch(report, number) {
+    const group = report.groups.find(g => g.number === number);
+    if (!group) throw Error("choose a batch from 1 to " + report.count);
+    return { ...report, groups: [group] };
+  }
+
+  function batchesMarkdown(report) {
+    const lines = ["# Pending review", "", (report.scope === "filtered" ? "Filtered queue" : "Whole queue") +
+      (report.masked ? " · masked" : "") + " · " + report.count + " " + (report.count === 1 ? "batch" : "batches"), "",
+      "Weight is the number of changed text lines, with one unit for each binary or zero-line change.", ""];
+    for (const group of report.groups) {
+      lines.push("## Batch " + group.number, "", "Weight " + group.weight + " · " + group.lines +
+        " text lines · " + group.binary + " binary", "");
+      for (const row of group.files) lines.push("- [ ] <code>" + safe(row.path) + "</code> (" +
+        (row.binary ? "binary" : row.lines + " changed lines") + ", file " + row.number + ")");
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
   function coverageMarkdown(report) {
     const t = report.totals;
     const lines = ["### Directory review", "",
@@ -312,5 +367,5 @@
   }
 
   return { PAGE, colors, change, folder, basename, display, maskedBoard, palette, layout,
-    measure, fit, poster, svg, scene, markdown, directory, coverage, coverageMarkdown };
+    measure, fit, poster, svg, scene, markdown, directory, coverage, coverageMarkdown, batches, selectBatch, batchesMarkdown };
 });

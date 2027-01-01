@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — 2027-01-01
+
+- Split pending files across all matching pages into 1–32 batches, pin one in the queue or export a checklist for each reviewer.
+- Add Markdown and JSON batch reports, a worked three-way split and stable masked file positions. Omit notes, old paths and titles in every batch report.
+- Test the 2,000-file limit, ties, single-group exports, CLI errors and repeated paths.
+
 ## 1.3.0 — 2027-01-01
 
 - Inspect directory progress across every matching page and open a group directly in the queue.
