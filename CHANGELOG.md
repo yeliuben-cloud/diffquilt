@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 — 2027-01-01
+
+- Return a reviewed subset to the full board with a row-level preview, explicit revision check in the browser and conflict protection.
+- Add a path-free merge report, optional conflict skipping, a worked example and tests for stale metadata, duplicate paths, preserved notes and the output size limit.
+
 ## 1.4.0 — 2027-01-01
 
 - Split pending files across all matching pages into 1–32 batches, pin one in the queue or export a checklist for each reviewer.

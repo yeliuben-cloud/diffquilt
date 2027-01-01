@@ -350,6 +350,73 @@
   }
   $("open").onclick = () => $("file").click();
   $("file").onchange = e => { openFile(e.target.files); e.target.value = ""; };
+  function previewReturn(returned) {
+    const report = P.reconcile({ title, files }, returned);
+    const { counts: c, rows } = report;
+    const totals = node("div", "coverage-totals");
+    totals.append(node("strong", "", t("mergeUpdates") + " " + c.updates + " · " + t("mergeConflicts") + " " + c.conflicts),
+      node("div", "", t("mergeComplete") + " " + c.completed + " · " + t("mergeNote") + " " + c.notes +
+        " · " + t("mergeSame") + " " + c.unchanged));
+    const list = node("div", "coverage-list");
+    let shown = 0;
+    const more = button(t("mergeMore"), append);
+    function append() {
+      for (const r of rows.slice(shown, shown + 40)) {
+        const incoming = returned.files[r.returned - 1];
+        const item = node("div", "coverage-group merge-" + r.status);
+        const status = r.reason ? t("reason_" + r.reason) : r.status === "unchanged" ? t("mergeSame") :
+          [r.complete && t("mergeComplete"), r.note && t("mergeNote")].filter(Boolean).join(" · ");
+        item.append(node("strong", "", "#" + r.returned + " " + Q.display(incoming.path)), node("b", "", status));
+        if (r.reason === "note")
+          item.append(node("small", "", t("mergeLocal") + " " + files[r.original - 1].note));
+        if (r.note || r.reason === "note")
+          item.append(node("small", "", t("mergeReturning") + " " + incoming.note));
+        list.append(item);
+      }
+      shown = Math.min(shown + 40, rows.length);
+      more.hidden = shown >= rows.length;
+      if (!more.hidden) list.append(more);
+    }
+    append();
+    const check = node("input"), label = node("label", "mask");
+    check.type = "checkbox";
+    label.append(check, node("span", "", t("mergeConfirm")));
+    const skip = node("input"), skipLabel = node("label", "mask");
+    skip.type = "checkbox";
+    skipLabel.append(skip, node("span", "", t("mergeSkip")));
+    const apply = button(t("mergeApply"), () => {
+      if (!check.checked || !c.updates || (c.conflicts && !skip.checked)) return;
+      try {
+        const merged = P.restore(P.mergedSnapshot(report, skip.checked));
+        files = merged.files;
+        changed = true;
+        dialog.close();
+        clear();
+        notify(t("mergeApplied"));
+      } catch (e) { error(e); }
+    }, "primary");
+    apply.disabled = true;
+    check.onchange = skip.onchange = () => {
+      apply.disabled = !check.checked || !c.updates || !!(c.conflicts && !skip.checked);
+    };
+    const controls = node("div", "coverage-actions");
+    controls.append(button(t("cancel"), () => dialog.close()), apply);
+    show(t("mergeTitle"), totals, node("p", "", t("mergeInfo")), list,
+      ...(c.updates ? [label, ...(c.conflicts ? [skipLabel] : [])] : []), controls);
+  }
+  $("merge").onclick = () => $("returned").click();
+  $("returned").onchange = async event => {
+    const [file] = event.target.files;
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > P.MAX_BYTES) return notify(t("too-large"));
+    const base = files;
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      if (base !== files || dialog.open) return notify(t("mergeRetry"));
+      previewReturn(P.restore(text));
+    } catch (e) { error(e instanceof TypeError ? Error("decode") : e); }
+  };
   $("loadDemo").onclick = loadDemo;
   $("paste").onclick = () => {
     const input = node("textarea");

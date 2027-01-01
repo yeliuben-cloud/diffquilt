@@ -208,11 +208,61 @@
     return { title: state.title, files };
   }
 
+  // Joins require both exact path and change metadata. A snapshot contains no
+  // hunk bodies, so the reviewer must still check the revision independently.
+  const proposals = new WeakMap();
+  function reconcile(base, incoming) {
+    function index(files) {
+      const map = new Map();
+      files.forEach((f, i) => map.set(f.path, map.has(f.path) ? -1 : i));
+      return map;
+    }
+    const original = index(base.files), back = index(incoming.files);
+    const next = base.files.map(f => ({ ...f }));
+    const counts = { updates: 0, completed: 0, notes: 0, unchanged: 0, conflicts: 0 };
+    const rows = incoming.files.map((sent, i) => {
+      const pos = original.get(sent.path);
+      const row = { returned: i + 1, original: pos >= 0 ? pos + 1 : null };
+      function conflict(reason) {
+        counts.conflicts++;
+        return { ...row, status: "conflict", reason };
+      }
+      if (/^Group \d{2,}\/File \d{3,}$/.test(sent.path)) return conflict("alias");
+      if (back.get(sent.path) === -1 || pos === -1) return conflict("ambiguous");
+      if (pos === undefined) return conflict("unknown");
+      const target = next[pos];
+      if (["kind", "before", "binary", "added", "removed", "hunks"].some(k => target[k] !== sent[k]))
+        return conflict("metadata");
+      if (target.note && sent.note.trim() && target.note !== sent.note) return conflict("note");
+      const complete = sent.done && !target.done;
+      const note = !target.note && !!sent.note.trim();
+      if (!complete && !note) {
+        counts.unchanged++;
+        return { ...row, status: "unchanged" };
+      }
+      if (complete) { counts.completed++; target.done = true; }
+      if (note) { counts.notes++; target.note = sent.note; }
+      counts.updates++;
+      return { ...row, status: "update", complete, note };
+    });
+    const report = { format: "diffquilt-merge/1", counts, rows };
+    // Keep proposed notes out of diagnostics. Never allow edits to the preview
+    // object to bypass a conflict or to mutate either input board.
+    proposals.set(report, { conflicts: counts.conflicts, title: base.title, files: next });
+    return report;
+  }
+  function mergedSnapshot(report, skipConflicts = false) {
+    const plan = proposals.get(report);
+    if (!plan) throw Error("bad-board");
+    if (plan.conflicts && skipConflicts !== true) throw Error("merge-conflicts");
+    return snapshot(plan.title, plan.files);
+  }
+
   function stats(files) {
     let added = 0, removed = 0, done = 0;
     for (const f of files) { added += f.added; removed += f.removed; done += +f.done; }
     return { count: files.length, added, removed, done };
   }
 
-  return { parse, stats, restore, snapshot, MAX_BYTES, MAX_FILES, MAX_NOTE };
+  return { parse, stats, restore, snapshot, reconcile, mergedSnapshot, MAX_BYTES, MAX_FILES, MAX_NOTE };
 });

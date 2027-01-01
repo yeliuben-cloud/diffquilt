@@ -58,6 +58,21 @@ Each changed text line counts once. A binary or zero-line change counts as one u
 - `--folder` and `--only noted` narrow the queue before splitting. Reviewed files always stay out. Pinned groups are temporary. Export all planned assignments before marking files, since replanning considers the remaining work.
 - Batch reports omit previous paths, notes and the review title. **Hide paths** or `--mask` replaces current paths with board-wide aliases. Counts, group labels and original row numbers remain visible. Batch JSON is an assignment report. Use `.quilt.json` to resume a review.
 
+## Bring a reviewed subset back
+
+Open the [full board](examples/checkout.quilt.json) and choose **Merge review** to select the [return file](examples/returned.quilt.json). Check the original patch revision, then inspect the preview. Two files can be marked reviewed and one receives a note. The two notes on `api/routes/orders.ts` conflict. Skip the conflict to keep the local row intact and move from 4/11 to 6/11 reviewed. Choose **Export → Review file** to save the full result.
+
+```sh
+node cli.cjs --merge examples/returned.quilt.json --format merge-report examples/checkout.quilt.json
+node cli.cjs --merge examples/returned.quilt.json --skip-conflicts --format json examples/checkout.quilt.json > updated.quilt.json
+```
+
+Use an **unmasked** filtered review copy from the same revision. Batch reports are for planning. A `.quilt.json` snapshot stores change counts and paths, so different code can have identical metadata. Confirm the actual commit and diff options independently. The operation considers the full local board, including filtered-out files.
+
+- Match unique, case-sensitive paths with identical change kind, source path, binary flag, lines added and removed, and hunk count. Unknown, repeated, generated alias paths and changed metadata cause conflicts.
+- Marks only advance. Notes only fill empty slots. A different nonblank note blocks the entire row. Reapplying the same return adds nothing.
+- The report gives one-based row positions and reasons without titles, paths or note bodies. JSON output contains the complete board. Any conflict stops JSON output unless you explicitly skip conflicted rows. Use a new destination file. Each input and the output must fit 8 MiB.
+
 ## Read the map
 
 Colors group top-level folders. In **By lines** mode, area reflects additions plus deletions on the current page. Weights are clamped to 0.45–3 times the page average so small changes and binary files stay clickable. Use **Equal tiles** for an inventory. The review queue shows exact counts. A large file may just be generated code. Read the diff itself before marking it reviewed.
@@ -109,7 +124,7 @@ Maps show up to 24 file sections per page. For longer patches, specify `--page 1
 ## Build and test
 
 ```sh
-node --test test.cjs batches.test.cjs
+node --test test.cjs batches.test.cjs merge.test.cjs
 node build.cjs
 ```
 

@@ -37,6 +37,11 @@ i, i svg { display: inline-flex; width: 18px; height: 18px; flex-shrink: 0; vert
 }
 .top { height: 68px; gap: 22px }
 .actions { gap: 9px }
+.tools { flex-wrap: wrap }
+.merge-conflict { background: #fff4e6; color: #853907 }
+.merge-update b { color: #216448 }
+.coverage-group small { overflow-wrap: anywhere; white-space: pre-wrap }
+@media (max-width: 580px) { .actions.tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) } }
 .top .actions { margin-left: auto; gap: 5px }
 .top .actions > * { font-size: 13px; font-weight: 500 }
 #source { margin-left: 6px; background: var(--faint); border-radius: 50% }

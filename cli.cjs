@@ -15,7 +15,11 @@ const help = [
   "  node cli.cjs --format batches --batches 3 examples/checkout.quilt.json",
   "",
   "  --format FORMAT                   md (default), svg, excalidraw, json, coverage, coverage-json,",
-  "                                    batches or batches-json (pending only)",
+  "                                    batches, batches-json or merge-report",
+  "  --merge FILE                      reconcile a returned .quilt.json with the full input board",
+  "                                    use --format merge-report for anonymous row numbers",
+  "                                    or --format json to write a complete merged board",
+  "  --skip-conflicts                  with --merge and --format json only, keep conflicted rows intact",
   "  --batches 1..32                   number of batches requested, default 2",
   "  --batch 1..32                     export a single batch from the split",
   "  --depth 1..8|full                 group coverage by parent directory, default 1",
@@ -43,6 +47,7 @@ async function read(stream) {
 async function run(args) {
   if (args.includes("--help") || args.includes("-h")) return help;
   const seen = new Set();
+  let merge, skipConflicts = false;
   let format = "md", title, file, page, only, depth, folder, count, batch, equal = false, demo = false, mask = false;
   for (let i = 0; i < args.length; i++) {
     const key = args[i];
@@ -51,6 +56,11 @@ async function run(args) {
       seen.add(key);
     }
     if (key === "--demo") demo = true;
+    else if (key === "--skip-conflicts") skipConflicts = true;
+    else if (key === "--merge") {
+      merge = args[++i];
+      if (!merge || merge.startsWith("--") || merge === "-") throw Error("provide a return file for --merge");
+    }
     else if (key === "--mask") mask = true;
     else if (key === "--equal") equal = true;
     else if (key === "--page" || key === "--title" || key === "--format" || key === "--only" || key === "--depth" || key === "--folder" || key === "--batches" || key === "--batch") {
@@ -81,6 +91,21 @@ async function run(args) {
     } else if (!file && (key === "-" || !key.startsWith("-"))) file = key;
     else throw Error("unexpected argument (see --help)");
   }
+  if (merge) {
+    if (!["json", "merge-report"].includes(format) || (skipConflicts && format !== "json") ||
+        [...seen].some(k => !["--format", "--merge", "--skip-conflicts"].includes(k)))
+      throw Error("use --merge with --format merge-report or --format json on the complete board");
+    if ((!file || file === "-") && process.stdin.isTTY) throw Error("supply the full review board");
+    const base = P.restore(await read(!file || file === "-" ? process.stdin : fs.createReadStream(file)));
+    const returned = P.restore(await read(fs.createReadStream(merge)));
+    const report = P.reconcile(base, returned);
+    if (format === "merge-report") return JSON.stringify(report, null, 2) + "\n";
+    if (report.counts.conflicts && !skipConflicts) throw Error("conflicts found, inspect --format merge-report");
+    const output = P.mergedSnapshot(report, skipConflicts);
+    if (report.counts.conflicts) console.error("Skipped conflicting rows: " + report.counts.conflicts);
+    return output;
+  }
+  if (skipConflicts || format === "merge-report") throw Error("this mode requires --merge");
   if (demo && file) throw Error("choose either a file or --demo");
   if (mask && title !== undefined) throw Error("--mask supplies a neutral title and cannot be used with --title");
   const report = format === "coverage" || format === "coverage-json";

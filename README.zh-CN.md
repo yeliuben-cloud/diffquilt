@@ -65,6 +65,21 @@ node cli.cjs --format batches-json --batches 3 --batch 2 --mask examples/checkou
 - 可用 `--folder` 和 `--only noted` 先缩小范围。已审文件始终排除。批次仅临时固定，重新分组会按剩余文件计算。需要分给多个人时，在修改状态之前先保存分配结果。
 - 批次报告会去掉旧路径、备注和标题。勾选 **隐藏路径** 或传入 `--mask`，当前路径会替换为整板代号。计数、分组和行号仍然可见。批次 JSON 用于交接，恢复看板请保存 `.quilt.json`。
 
+## 将分组审查结果合回原看板
+
+打开[完整看板](examples/checkout.quilt.json)，点 **合并审查** 选择[回传文件](examples/returned.quilt.json)。核对补丁版本并查看预览。示例中两项可以标为已审，一项会增加备注。`api/routes/orders.ts` 的两份备注冲突。勾选跳过冲突后应用，原备注和该行状态保持不变，审查进度从 4/11 变为 6/11。再选 **导出 → 审查文件** 保存完整副本。
+
+```sh
+node cli.cjs --merge examples/returned.quilt.json --format merge-report examples/checkout.quilt.json
+node cli.cjs --merge examples/returned.quilt.json --skip-conflicts --format json examples/checkout.quilt.json > updated.quilt.json
+```
+
+请使用同一版补丁导出的**未隐藏路径**的筛选结果副本。分组报告只用于分配工作。`.quilt.json` 没有代码正文，不同代码可能具有相同统计信息，请另行核对实际提交和差异选项。即使开着筛选，合并也会检查整张本地看板。
+
+- 精确匹配唯一且区分大小写的路径，核对变更类型、原路径、二进制标记、增删行数和差异块数。未知路径、重复路径、工具生成的别名和变更信息不符均视为冲突。
+- 只新增已审标记，空备注才会填入内容。已有备注与回传的非空备注不同时，整行保留。重复导入不会再次计数。
+- 预览报告只含从 1 开始的行号、结果和原因，不含标题、路径或备注正文。JSON 输出包含完整看板。默认遇到任何冲突就停止输出看板，也可明确跳过冲突行。请另存为新文件，每份输入和输出上限均为 8 MiB。
+
 ## 怎么读地图
 
 相同色系表示相同的顶层目录。默认按当前页每个文件的新增和删除行数之和计算权重。为了能点到小改动和二进制文件，权重限制在本页平均值的 0.45 至 3 倍之间。要逐个清点文件，可以切换到 **等面积**。清单显示准确行数，顶部统计覆盖整个看板。改动量不能代表风险，审查时还需要阅读原始代码。
@@ -114,7 +129,7 @@ node cli.cjs --help
 ## 构建与测试
 
 ```sh
-node --test test.cjs batches.test.cjs
+node --test test.cjs batches.test.cjs merge.test.cjs
 node build.cjs
 ```
 

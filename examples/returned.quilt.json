@@ -1,0 +1,50 @@
+{
+  "format": "diffquilt/1",
+  "title": "Checkout · returned review",
+  "files": [
+    {
+      "path": "api/price.ts",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 7,
+      "removed": 3,
+      "hunks": 1,
+      "done": true,
+      "note": "Verified rounding at the currency boundary."
+    },
+    {
+      "path": "tests/price.test.ts",
+      "before": "tests/sum.test.ts",
+      "kind": "renamed",
+      "binary": false,
+      "added": 8,
+      "removed": 3,
+      "hunks": 1,
+      "done": true,
+      "note": ""
+    },
+    {
+      "path": "api/routes/orders.ts",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 14,
+      "removed": 6,
+      "hunks": 1,
+      "done": true,
+      "note": "Check how retries affect the order total."
+    },
+    {
+      "path": "web/checkout/CartPanel.tsx",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 22,
+      "removed": 9,
+      "hunks": 1,
+      "done": true,
+      "note": ""
+    }
+  ]
+}

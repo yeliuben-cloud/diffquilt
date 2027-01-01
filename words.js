@@ -1,6 +1,17 @@
 // The two interfaces intentionally use the same shortcuts and file formats.
 const words = {
   en: {
+    merge: "Merge review", mergeTitle: "Preview returned review",
+    mergeUpdates: "Updates", mergeConflicts: "Conflicts", mergeMore: "Show more files",
+    mergeComplete: "Newly reviewed", mergeNote: "New notes", mergeSame: "Unchanged",
+    mergeLocal: "Local note", mergeReturning: "Returned note",
+    mergeConfirm: "I checked that both boards refer to the same patch.",
+    mergeSkip: "Skip conflicting rows and keep local work.",
+    mergeApply: "Apply updates", mergeApplied: "Updates applied. Export a full review to save them.",
+    mergeInfo: "This checks the whole board, including hidden rows. Snapshots store paths and change counts only. Verify the revision before applying. Existing marks and notes stay intact.",
+    mergeRetry: "Board or dialog changed. Select the returned file again.",
+    reason_alias: "Masked path", reason_ambiguous: "Repeated path", reason_unknown: "Unknown path",
+    reason_metadata: "Change details differ", reason_note: "Notes differ",
     local: "Runs locally", help: "Quick guide", rename: "Rename board", sample: "Sample",
     sampleTitle: "Checkout refresh", paste: "Paste diff", open: "Open file", export: "Export",
     map: "Change map", lines: "By lines", equal: "Equal tiles", previous: "Previous page", next: "Next page",
@@ -56,6 +67,17 @@ const words = {
     one: "Open one file at a time.", saved: "Download requested", ready: "Review loaded"
   },
   zh: {
+    merge: "合并审查", mergeTitle: "预览回传的审查结果",
+    mergeUpdates: "可更新", mergeConflicts: "冲突", mergeMore: "显示更多文件",
+    mergeComplete: "新增已审", mergeNote: "新增备注", mergeSame: "无变化",
+    mergeLocal: "本地备注", mergeReturning: "回传备注",
+    mergeConfirm: "我已核对两份看板来自同一版补丁。",
+    mergeSkip: "跳过冲突行，保留本地内容。",
+    mergeApply: "应用更新", mergeApplied: "已应用。请导出完整审查存档保存结果。",
+    mergeInfo: "会检查整张看板，包含筛选隐藏的行。存档只有路径和变更统计，无法比对代码。请核对版本。已有的审查标记和备注会保留。",
+    mergeRetry: "看板或弹窗已变化，请重新选择回传文件。",
+    reason_alias: "已隐藏路径", reason_ambiguous: "路径重复", reason_unknown: "路径不存在",
+    reason_metadata: "变更信息不符", reason_note: "备注不同",
     local: "本地运行", help: "使用说明", rename: "修改看板名称", sample: "示例",
     sampleTitle: "结账流程改版", paste: "粘贴补丁", open: "打开文件", export: "导出",
     map: "变更地图", lines: "按行数", equal: "等面积", previous: "上一页", next: "下一页",

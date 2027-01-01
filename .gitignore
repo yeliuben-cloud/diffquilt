@@ -4,6 +4,7 @@
 *.patch
 *.quilt.json
 !examples/checkout.quilt.json
+!examples/returned.quilt.json
 diffquilt-*.md
 diffquilt-*.png
 diffquilt-*.svg
