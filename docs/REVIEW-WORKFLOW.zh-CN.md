@@ -21,3 +21,11 @@ node cli.cjs --only noted --mask examples/checkout.quilt.json
 在目标仓库运行 `git diff --no-color --output=work.diff HEAD`，或把 `HEAD` 换成 `main...HEAD` 比较分支。原始补丁可能含有源码和密钥，请勿提交到仓库。把补丁拖到页面，点目录缩小范围，阅读原代码，按空格切换进度，按 N 写备注。
 
 交接前先保存一份完整的未隐藏审查文件，再单独导出需要分享的副本。路径、标题和备注可能包含敏感信息，隐藏之后仍会保留分组、变更类型、行数与进度。请检查实际文件后再分享。
+
+## 单独移交最忙的目录
+
+1. 重开完整的[示例审查文件](../examples/checkout.quilt.json)，点击 **按目录**，排在首位的是尚未审查的 `api` 目录，共 3 个文件。
+2. 选择 `api/`，队列应只剩 3 个文件。点击 **导出 → 筛选结果副本** 可单独移交。
+3. 点击 **清除筛选** 后返回 **按目录**，启用 **隐藏目录名称**，与[未隐藏的汇总](../examples/checkout-coverage.md)核对数字。
+
+命令行等效选择是 `node cli.cjs --folder api --only pending --format json examples/checkout.quilt.json`。请输出到新的文件。

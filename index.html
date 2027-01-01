@@ -67,7 +67,9 @@
       <section class="card queue" aria-labelledby="queue-heading">
         <div class="toolbar">
           <h2 id="queue-heading"><i data-icon="list"></i><span data-i="queue"></span></h2>
-          <span id="progressText"></span>
+          <button id="coverageView" class="quiet" data-label="coverage">
+            <span id="progressText"></span><strong data-i="coverageShort"></strong><i data-icon="down"></i>
+          </button>
         </div>
         <progress id="progress" max="1" value="0" data-label="progress"></progress>
         <div class="filter">

@@ -48,3 +48,11 @@ node cli.cjs --mask --format svg saved.quilt.json > shared.svg
 ```
 
 SVG and Excalidraw use one page at a time for large maps. Markdown covers all matching files.
+
+## Hand off the busiest directory
+
+1. Reopen the full [checkout example](../examples/checkout.quilt.json). Open **By folder**. The first group is `api`, with 0 of 3 files reviewed.
+2. Select `api/`. The queue contains just three files. Choose **Export → Filtered review copy** if you want to hand off those files.
+3. Choose **Clear filters** and return to **By folder**. Enable **Hide directory names** for an aggregate with stable labels. Compare the numbers with the [unmasked example](../examples/checkout-coverage.md).
+
+The equivalent CLI selection is `node cli.cjs --folder api --only pending --format json examples/checkout.quilt.json`. Save the output to a new file.

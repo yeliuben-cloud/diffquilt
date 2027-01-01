@@ -46,7 +46,7 @@
   const delta = f => f.binary ? t("binary") : Q.change(f) === 0 ? t(f.kind) : "+" + f.added + "  −" + f.removed;
   let files = [], title, demo, inks, selected, filtered, visible;
   let equal = false, page = 0, folder = null, changed = false, toastTimer;
-  let maskExports = false;
+  let maskExports = false, folderDepth = 1, reportDepth = 1;
   let tileRefs = new Map(), rowRefs = new Map();
 
   function button(text, fn, cls = "") {
@@ -228,10 +228,18 @@
   function renderLegend() {
     const legend = $("legend"), scroll = legend.scrollTop;
     legend.replaceChildren();
+    if (folder !== null && folderDepth !== 1) {
+      const b = button("", () => { folder = null; folderDepth = 1; refilter(); });
+      b.append(node("span", "", (Q.display(folder) || ".") + "/"), icon("x"));
+      label(b, t("reset") + " · " + (Q.display(folder) || "./"));
+      pressed(b, true);
+      legend.append(b);
+      return;
+    }
     const keys = new Set(visible.map(f => Q.folder(f.path)));
     if (folder !== null) keys.add(folder);
     for (const key of keys) {
-      const b = button("", () => { folder = folder === key ? null : key; refilter(); });
+      const b = button("", () => { folder = folder === key ? null : key; folderDepth = 1; refilter(); });
       b.append(swatch(key), node("span", "", Q.display(key) || t("root")));
       label(b, (folder === key ? t("reset") : t("filter")) + " " + (Q.display(key) || "./"));
       pressed(b, folder === key);
@@ -241,7 +249,7 @@
   }
   function render() {
     const q = $("query").value.trim().toLowerCase();
-    filtered = files.filter(f => (folder === null || folder === Q.folder(f.path)) &&
+    filtered = files.filter(f => (folder === null || folder === Q.directory(f.path, folderDepth)) &&
       (Q.display(f.path).toLowerCase().includes(q) || (f.before && Q.display(f.before).toLowerCase().includes(q))) && matches(f));
     const total = Math.ceil(filtered.length / Q.PAGE);
     page = Math.max(0, Math.min(page, total - 1));
@@ -262,6 +270,7 @@
     $("progress").max = s.count;
     $("progress").value = s.done;
     txt("showing", t("showing") + " " + visible.length + " " + t("of") + " " + sizeText(filtered.length));
+    $("coverageView").disabled = !filtered.length;
     $("reset").disabled = !q && $("status").value === "any" && folder === null;
     $("pager").hidden = total <= 1;
     txt("number", page + 1 + " / " + total);
@@ -275,7 +284,7 @@
     updateSelection(selected);
   }
   function refilter() { page = 0; $("rows").scrollTop = 0; render(); }
-  function clear() { folder = null; $("query").value = ""; $("status").value = "any"; refilter(); }
+  function clear() { folder = null; folderDepth = 1; $("query").value = ""; $("status").value = "any"; refilter(); }
   function toggle(f, focus) {
     f.done = !f.done;
     changed = true;
@@ -413,6 +422,80 @@
       return png;
     } finally { URL.revokeObjectURL(url); }
   }
+  // Aggregate the current filter, independently of the 24-tile map page.
+  function showCoverage() {
+    const settings = node("div", "coverage-settings");
+    const level = node("select");
+    label(level, t("depth"));
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, "full"]) {
+      const option = node("option", "", n === "full" ? t("fullDepth") : String(n));
+      option.value = String(n);
+      level.append(option);
+    }
+    level.value = String(reportDepth);
+    const depthLabel = node("label", "", t("depth"));
+    depthLabel.append(level);
+    const hide = node("input");
+    hide.type = "checkbox";
+    hide.checked = maskExports;
+    const maskLabel = node("label", "mask");
+    maskLabel.append(hide, node("span", "", t("coverMask")));
+    settings.append(depthLabel, maskLabel);
+    const headline = node("div", "coverage-totals");
+    const details = node("p"), list = node("div", "coverage-list"), actions = node("div", "coverage-actions");
+    headline.setAttribute("aria-live", "polite");
+    let report;
+    const save = json => {
+      const data = json ? JSON.stringify(report, null, 2) + "\n" : Q.coverageMarkdown(report);
+      const mime = json ? "application/json" : "text/markdown";
+      saveFile(new Blob([data], { type: mime + ";charset=utf-8" }), json ? ".json" : ".md", "coverage");
+    };
+    actions.append(button(t("saveProgress"), () => save(false), "primary"), button(t("saveTotals"), () => save(true)));
+    function refresh() {
+      reportDepth = level.value === "full" ? "full" : Number(level.value);
+      maskExports = hide.checked;
+      report = Q.coverage(filtered, { all: files, depth: reportDepth, mask: maskExports });
+      const c = report.totals;
+      const progress = r => r.reviewed + "/" + r.files + " " + t("complete") + " · " + t("todo") + " " + r.pending;
+      const workload = r => r.pendingLines + " " + t(r.pendingLines === 1 ? "oneLine" : "pendingLines") +
+        " · " + r.pendingBinary + " " + t(r.pendingBinary === 1 ? "oneBinary" : "pendingBinary");
+      headline.replaceChildren(node("small", "", t(report.scope === "filtered" ? "filtered" : "all")),
+        node("strong", "", progress(c)), node("span", "", workload(c)));
+      details.textContent = t(maskExports ? "coverMasked" : "coverInfo");
+      list.replaceChildren();
+      let start = 0;
+      const more = button(t("moreFolders"), append, "more-groups");
+      function append() {
+        more.remove();
+        for (const row of report.groups.slice(start, start + 40)) {
+          const name = maskExports ? row.directory : row.directory ? Q.display(row.directory) + "/" : "./";
+          const item = maskExports ? node("div", "coverage-group") : button("", () => {
+            folder = row.directory;
+            folderDepth = reportDepth;
+            dialog.close();
+            refilter();
+            $("query").focus({ preventScroll: true });
+          }, "coverage-group");
+          const meter = node("progress");
+          meter.max = row.files; meter.value = row.reviewed;
+          // The same count is already present in the group's accessible text.
+          meter.setAttribute("aria-hidden", "true");
+          if (!maskExports) label(item, name + " · " + progress(row) + " · " + workload(row));
+          item.append(node("strong", "", name), node("span", "", progress(row)), meter, node("small", "", workload(row)));
+          list.append(item);
+        }
+        start += 40;
+        if (start < report.groups.length) list.append(more);
+      }
+      append();
+      list.scrollTop = 0;
+    }
+    level.onchange = hide.onchange = refresh;
+    refresh();
+    show(t("coverage"), settings, headline, details, list, actions);
+  }
+  $("coverageView").onclick = showCoverage;
+
   $("export").onclick = () => {
     const pages = Math.ceil(filtered.length / Q.PAGE);
     const pageText = pages > 1 ? (page + 1) + "/" + pages : "";
@@ -455,6 +538,8 @@
           async () => saveFile(await makePNG(Q.svg(tiles, options)), suffix + ".png", board.title), tiles.length),
         choice("md", "list", t("filtered") + " · " + sizeText(matches.length) + " · " + t(maskExports ? "noNotes" : "hasNotes"),
           () => download(Q.markdown(matches, options), ".md", "text/markdown"), matches.length),
+        choice("coverage", "folder", t("coverageHint") + " · " + sizeText(matches.length),
+          showCoverage, matches.length),
         ...(matches.length > 0 && matches.length < board.files.length ? [
           choice("subset", "save", t("filtered") + " · " + sizeText(matches.length) + " · " + t(maskExports ? "noNotes" : "hasNotes"),
             () => download(P.snapshot(board.title, matches), "-subset.quilt.json", "application/json"))

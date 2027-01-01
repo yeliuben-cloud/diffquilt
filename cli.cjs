@@ -10,7 +10,11 @@ const help = [
   '  node cli.cjs --title "Cart changes" --format excalidraw work.diff > board.excalidraw',
   "  node cli.cjs --format md saved.quilt.json > review.md",
   "",
-  "  --format md|svg|excalidraw|json   default md",
+  "  node cli.cjs --format coverage --depth 2 examples/checkout.quilt.json",
+  "",
+  "  --format FORMAT                   md (default), svg, excalidraw, json, coverage, coverage-json",
+  "  --depth 1..8|full                 group coverage by parent directory, default 1",
+  "  --folder DIR                      select a directory subtree, . for root files only",
   "  --page N                          required for maps over 24 files",
   "  --title TEXT                      override the title (1–90 characters)",
   "  --only pending|reviewed|noted     export a subset of a saved review",
@@ -33,19 +37,33 @@ async function read(stream) {
 
 async function run(args) {
   if (args.includes("--help") || args.includes("-h")) return help;
-  let format = "md", title, file, page, only, equal = false, demo = false, mask = false;
+  const seen = new Set();
+  let format = "md", title, file, page, only, depth, folder, equal = false, demo = false, mask = false;
   for (let i = 0; i < args.length; i++) {
     const key = args[i];
+    if (key.startsWith("--")) {
+      if (seen.has(key)) throw Error("repeated option " + key);
+      seen.add(key);
+    }
     if (key === "--demo") demo = true;
     else if (key === "--mask") mask = true;
     else if (key === "--equal") equal = true;
-    else if (key === "--page" || key === "--title" || key === "--format" || key === "--only") {
+    else if (key === "--page" || key === "--title" || key === "--format" || key === "--only" || key === "--depth" || key === "--folder") {
       const value = args[++i];
       if (!value || value.startsWith("--")) throw Error("missing value for " + key);
       if (key === "--only") {
         if (only || !["pending", "reviewed", "noted"].includes(value))
           throw Error("choose one --only value: pending, reviewed or noted");
         only = value;
+      }
+      if (key === "--folder") {
+        if (value !== "." && value.split("/").some(part => !part || part === "." || part === ".."))
+          throw Error("use a relative --folder name without trailing slash, or . for root files");
+        folder = value;
+      }
+      if (key === "--depth") {
+        if (!/^(?:[1-8]|full)$/.test(value)) throw Error("--depth must be 1 through 8 or full");
+        depth = value === "full" ? value : Number(value);
       }
       if (key === "--page") page = Number(value);
       if (key === "--title") title = value.trim();
@@ -55,25 +73,34 @@ async function run(args) {
   }
   if (demo && file) throw Error("choose either a file or --demo");
   if (mask && title !== undefined) throw Error("--mask supplies a neutral title and cannot be used with --title");
-  if (!["md", "json", "svg", "excalidraw"].includes(format)) throw Error("unknown format");
+  const report = format === "coverage" || format === "coverage-json";
+  if (!report && !["md", "json", "svg", "excalidraw"].includes(format)) throw Error("unknown format");
+  if (!report && depth !== undefined) throw Error("--depth is only for directory reports");
+  if (report && (page !== undefined || equal || title !== undefined))
+    throw Error("directory reports do not accept --page, --equal or --title");
   if (title !== undefined && (!title || title.length > 90)) throw Error("invalid title");
   if (!demo && (!file || file === "-") && process.stdin.isTTY) return help;
   const input = demo ? require("./demo.js") :
     await read(!file || file === "-" ? process.stdin : fs.createReadStream(file));
   const original = input.trimStart().startsWith("{") ? P.restore(input.trimStart()) :
     { files: P.parse(input), title: demo ? "Checkout refresh" : "Review" };
-  const board = mask ? Q.maskedBoard(original.files) : original;
+  const board = mask && !report ? Q.maskedBoard(original.files) : original;
   title ??= board.title;
   // Select on the original metadata. Resolve aliases on the full board first
   // so note filtering also works on copies whose note text is removed.
   const files = board.files.filter((_, i) => {
     const f = original.files[i];
+    if (folder !== undefined && (folder === "." ? f.path.includes("/") : !f.path.startsWith(folder + "/"))) return false;
     if (only === "pending") return !f.done;
     if (only === "reviewed") return f.done;
     if (only === "noted") return !!f.note.trim();
     return true;
   });
-  if (!files.length) throw Error("no files match --only " + only);
+  if (!files.length) throw Error("no files match --only or --folder");
+  if (report) {
+    const totals = Q.coverage(files, { all: original.files, depth, mask });
+    return format === "coverage" ? Q.coverageMarkdown(totals) : JSON.stringify(totals, null, 2) + "\n";
+  }
   if (format === "md" || format === "json") {
     if (page !== undefined || equal) throw Error("--page and --equal are for map formats");
     return format === "md" ? Q.markdown(files, { title }) : P.snapshot(title, files);

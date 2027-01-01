@@ -26,6 +26,23 @@ Download the [sample review](examples/checkout.quilt.json) with **Download raw f
 
 [Follow the example step by step](docs/REVIEW-WORKFLOW.md) · [Release history](CHANGELOG.md)
 
+## Find the remaining work by folder
+
+Open [the checkout review](examples/checkout.quilt.json) in the HTML app. Click **By folder** beside the review count or **Export → Directory progress**. The [worked report](examples/checkout-coverage.md) shows 7 pending files, 68 pending text lines and 1 pending binary. The API folder has 3 pending files, covering 34 lines.
+
+- Choose depth 1 for top-level groups, depth 2 to separate `web/checkout` from `web/styles`, or **Full path** for each immediate parent. Files in the repository root are shown as `./`.
+- Click an unmasked group to narrow the queue, or save the aggregate as Markdown or JSON. Directory progress includes all matching pages, regardless of tile size. Use **Clear filters** to return to the whole review.
+- Each file counts once, under its current path. Pending lines are additions plus deletions in unreviewed text files. A binary or rename-only file can need review with no counted lines. The totals measure review progress.
+- Reports omit the review title, file names, old paths and notes. **Hide directory names** assigns group numbers before filtering. Group numbers are stable for a given full board and depth. Changing the board or depth may renumber them. Counts remain visible.
+
+```sh
+node cli.cjs --format coverage examples/checkout.quilt.json
+node cli.cjs --format coverage-json --depth 2 --mask --only pending examples/checkout.quilt.json
+node cli.cjs --folder web/checkout --format json examples/checkout.quilt.json > checkout-only.quilt.json
+```
+
+`--depth` accepts 1 through 8 or `full` for the two coverage formats. A directory report is a summary, so it cannot be reopened as a review. `--folder` works with every format. Give a case-sensitive, slash-separated folder relative to the repository without a trailing slash. It selects that entire subtree. Use `.` for top-level files only. Filters run before pagination. A report for a subset says **Filtered selection**.
+
 ## Read the map
 
 Colors group top-level folders. In **By lines** mode, area reflects additions plus deletions on the current page. Weights are clamped to 0.45–3 times the page average so small changes and binary files stay clickable. Use **Equal tiles** for an inventory. The review queue shows exact counts. A large file may just be generated code. Read the diff itself before marking it reviewed.
@@ -36,6 +53,7 @@ The top counters cover the whole board. Search matches current and previous path
 | --- | --- | --- |
 | Excalidraw | Current page | Each tile is a group of editable rectangles and text. Open it in Excalidraw and move a group to plan the review. |
 | SVG or PNG | Current page | A scalable poster or a 2800 × 1828 image, without notes. |
+| Directory progress | All matching files | Markdown or JSON aggregates with optional directory aliases. |
 | Markdown | All matching files | Task list with paths, change types, counts, review status and notes. |
 | `.quilt.json` | Whole board or an explicit filtered copy | A portable snapshot with the title, file metadata, notes and progress. |
 

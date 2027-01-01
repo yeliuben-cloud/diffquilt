@@ -234,9 +234,71 @@
       elements, appState: { viewBackgroundColor: "#fafaf7", gridSize: null }, files: {} }, null, 2) + "\n";
   }
 
-  function markdown(files, { title = "Review" } = {}) {
-    const safe = value => display(value).replace(/[\\|*_~<>#@![\]()`&]/g,
+  const safe = value => display(value).replace(/[\\|*_~<>#@![\]()`&]/g,
       c => "&#" + c.charCodeAt(0) + ";");
+
+  function directory(path, depth = 1) {
+    const slash = path.lastIndexOf("/");
+    const parent = slash < 0 ? "" : path.slice(0, slash);
+    if (depth === "full") return parent;
+    if (!Number.isInteger(depth) || depth < 1 || depth > 8) throw Error("invalid depth");
+    return parent.split("/", depth).join("/");
+  }
+
+  // A file contributes to exactly one directory, based on its current path.
+  // Assign group aliases on the full review so filters do not renumber them.
+  function coverage(files, { all = files, depth = 1, mask = false } = {}) {
+    if (!files.length) throw Error("empty selection");
+    const aliases = new Map(), groups = new Map();
+    if (mask) for (const f of all) {
+      const dir = directory(f.path, depth);
+      if (!aliases.has(dir)) aliases.set(dir, "Group " + String(aliases.size + 1).padStart(2, "0"));
+    }
+    const counts = () => ({ files: 0, reviewed: 0, pending: 0, pendingLines: 0,
+      pendingBinary: 0, added: 0, removed: 0 });
+    const totals = counts();
+    for (const f of files) {
+      const dir = directory(f.path, depth);
+      if (mask && !aliases.has(dir)) throw Error("unknown group");
+      if (!groups.has(dir)) groups.set(dir, { directory: mask ? aliases.get(dir) : dir, ...counts() });
+      const row = groups.get(dir);
+      row.files++;
+      row.added += f.added;
+      row.removed += f.removed;
+      if (f.done) row.reviewed++;
+      else {
+        row.pending++;
+        if (f.binary) row.pendingBinary++;
+        else row.pendingLines += change(f);
+      }
+    }
+    for (const row of groups.values()) for (const key of Object.keys(totals)) totals[key] += row[key];
+    const rows = Array.from(groups.values());
+    rows.sort((a, b) => b.pending - a.pending || b.pendingLines - a.pendingLines ||
+      (a.directory < b.directory ? -1 : a.directory > b.directory ? 1 : 0));
+    return { format: "diffquilt-coverage/1", depth, masked: !!mask,
+      scope: files.length < all.length ? "filtered" : "board", totals, groups: rows };
+  }
+
+  function coverageMarkdown(report) {
+    const t = report.totals;
+    const lines = ["### Directory review", "",
+      (report.scope === "filtered" ? "Filtered selection" : "Entire review") +
+      " · " + t.reviewed + "/" + t.files + " reviewed · " + t.pending + " pending", "",
+      "| Directory | Reviewed | Pending | Pending lines | Pending binaries | Added | Removed |",
+      "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"];
+    const row = (name, r) => "| " + name + " | " + r.reviewed + "/" + r.files + " | " +
+      r.pending + " | " + r.pendingLines + " | " + r.pendingBinary + " | " + r.added + " | " + r.removed + " |";
+    for (const r of report.groups) {
+      const label = report.masked ? r.directory : r.directory ? r.directory + "/" : "./";
+      lines.push(row("<code>" + safe(label) + "</code>", r));
+    }
+    lines.push(row("**Total**", t), "",
+      "Pending lines count additions and deletions in unreviewed text files. Binary files are counted separately.");
+    return lines.join("\n") + "\n";
+  }
+
+  function markdown(files, { title = "Review" } = {}) {
     const summary = Patch.stats(files);
     const lines = ["### " + safe(title), "",
       summary.done + "/" + summary.count + " reviewed · +" + summary.added + " −" + summary.removed, ""];
@@ -250,5 +312,5 @@
   }
 
   return { PAGE, colors, change, folder, basename, display, maskedBoard, palette, layout,
-    measure, fit, poster, svg, scene, markdown };
+    measure, fit, poster, svg, scene, markdown, directory, coverage, coverageMarkdown };
 });

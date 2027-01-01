@@ -33,6 +33,23 @@ git diff --no-color --output=branch.diff main...HEAD
 
 [逐步练习](docs/REVIEW-WORKFLOW.zh-CN.md) · [版本记录](CHANGELOG.md)
 
+## 按目录寻找剩余工作
+
+把[示例审查文件](examples/checkout.quilt.json)拖进网页，在进度数字旁点击 **按目录**，或通过 **导出 → 目录审查进度** 打开汇总。[示例报告](examples/checkout-coverage.md)显示还剩 7 个文件，含 68 行待审文本改动和 1 个二进制文件。其中 `api` 目录有 3 个文件、34 行待审。
+
+- 分组层级为 1 时按顶层目录分组。设为 2 后，`web/checkout` 和 `web/styles` 分开显示。选择 **完整路径** 可按文件直属目录分组，根目录显示为 `./`。
+- 点击未隐藏的目录可以缩小审查范围。汇总覆盖全部符合条件的页面，不受色块大小影响。用 **清除筛选** 回到完整看板。
+- 每个文件只计入当前路径所在的一组。待审行数是未审文本文件的新增与删除行数之和，二进制文件单独统计。只改名的文件即使没有行数变化也可能需要审查。
+- Markdown 和 JSON 汇总省略标题、文件名、历史路径和备注。启用 **隐藏目录名称** 时，先按完整看板分配组号再筛选。相同看板和层级下编号固定，变更看板或层级时可能重新编号。汇总中的数量仍然可见。
+
+```sh
+node cli.cjs --format coverage examples/checkout.quilt.json
+node cli.cjs --format coverage-json --depth 2 --mask --only pending examples/checkout.quilt.json
+node cli.cjs --folder web/checkout --format json examples/checkout.quilt.json > checkout-only.quilt.json
+```
+
+`--depth` 仅用于两种目录报告，接受 1 至 8 或 `full`。目录汇总无法作为审查文件重新载入。`--folder` 支持所有导出格式，接受区分大小写、不带末尾斜杠的相对目录名，包含整个子树。用 `.` 单独选择根目录文件。先筛选再分页，局部报告会标注 **Filtered selection**。
+
 ## 怎么读地图
 
 相同色系表示相同的顶层目录。默认按当前页每个文件的新增和删除行数之和计算权重。为了能点到小改动和二进制文件，权重限制在本页平均值的 0.45 至 3 倍之间。要逐个清点文件，可以切换到 **等面积**。清单显示准确行数，顶部统计覆盖整个看板。改动量不能代表风险，审查时还需要阅读原始代码。
@@ -41,6 +58,7 @@ git diff --no-color --output=branch.diff main...HEAD
 | --- | --- | --- |
 | Excalidraw | 当前页 | 每个色块是一组可编辑的形状和文字，方便在白板上移动和批注 |
 | SVG 或 PNG | 当前页 | 矢量图或 2800 × 1828 的图片，不含备注 |
+| 目录审查进度 | 全部筛选结果 | Markdown 或 JSON 目录汇总，可隐藏目录名称 |
 | Markdown | 全部筛选结果 | 路径、变更类型、增删行数、勾选状态和备注 |
 | `.quilt.json` | 整个看板或单独导出的筛选结果 | 标题、文件信息、进度和备注，用于恢复审查 |
 

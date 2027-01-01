@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 — 2027-01-01
+
+- Inspect directory progress across every matching page and open a group directly in the queue.
+- Export aggregate Markdown and JSON with selectable depth and optional stable directory aliases.
+- Filter any CLI export by folder subtree or just root files. Add a worked directory review and coverage tests.
+
 ## 1.2.0 — 2026-12-31
 
 - Save a filtered review copy from the browser while keeping a separate full-board export.

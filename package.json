@@ -1,6 +1,6 @@
 {
   "name": "diffquilt",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Turn Git diffs into offline review maps and editable Excalidraw boards",
   "scripts": {

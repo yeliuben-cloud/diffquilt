@@ -425,3 +425,122 @@ test("invalid or empty selections cannot produce an unusable review", () => {
     assert.match(result.stderr, /--only/);
   }
 });
+
+const reviewText = fs.readFileSync(path.join(__dirname, "examples", "checkout.quilt.json"), "utf8");
+test("directory progress accounts for every file once, excludes binary bytes and omits file details", () => {
+  const board = P.restore(reviewText);
+  const report = Q.coverage(board.files);
+  assert.deepEqual(report.totals, { files: 11, reviewed: 4, pending: 7, pendingLines: 68,
+    pendingBinary: 1, added: 100, removed: 37 });
+  assert.deepEqual(report.groups.map(g => g.directory), ["api", "web", "tests", "theme", "docs"]);
+  assert.equal(report.groups[0].pendingLines, 34);
+  assert.equal(report.groups.at(-1).pendingBinary, 1);
+  const md = Q.coverageMarkdown(report);
+  assert.match(md, /4\/11 reviewed · 7 pending/);
+  assert.doesNotMatch(md + JSON.stringify(report), /CartPanel|Checkout handoff|response when|retry case|theme\/tokens/);
+  assert.equal(P.snapshot(board.title, board.files).trim(), reviewText.replaceAll("\r\n", "\n").trim());
+});
+test("full and bounded directory depths keep direct children separate and preserve totals", () => {
+  const all = P.restore(reviewText).files;
+  const top = Q.coverage(all);
+  for (const depth of [2, 3, 8, "full"]) {
+    const report = Q.coverage(all, { depth });
+    assert.equal(report.groups.length, 7);
+    assert.equal(report.groups.find(g => g.directory === "api").files, 2);
+    assert.equal(report.groups.find(g => g.directory === "web/checkout").files, 2);
+    assert.deepEqual(report.totals, top.totals);
+  }
+  assert.equal(Q.directory("a/b/c/file.md", 2), "a/b");
+  assert.equal(Q.directory("a/b/c/file.md", "full"), "a/b/c");
+  for (const depth of [-1, 0, 9, 1.1, "bad"]) assert.throws(() => Q.coverage(all, { depth }), /depth/);
+});
+test("filtered masks keep stable directory aliases, including groups with only one noted file", () => {
+  const all = P.restore(reviewText).files;
+  for (const depth of [1, 2, "full"]) {
+    const hidden = Q.coverage(all, { mask: true, depth });
+    const input = all.filter(f => f.note.trim());
+    const part = Q.coverage(input, { all, mask: true, depth });
+    assert.equal(part.scope, "filtered");
+    assert.equal(part.totals.files, 2);
+    assert.ok(part.groups.every(g => hidden.groups.some(h => h.directory === g.directory)));
+    assert.doesNotMatch(Q.coverageMarkdown(part) + JSON.stringify(part), /api|orders|checkout|empty|retry|tests/);
+    if (depth === 1) assert.deepEqual(part.groups.map(g => g.directory), ["Group 02", "Group 03"]);
+  }
+  assert.throws(() => Q.coverage([]), /empty/);
+  assert.throws(() => Q.coverage(all, { all: [], mask: true }), /unknown group/);
+});
+test("Markdown treats unusual folder labels as data and includes root files", () => {
+  const files = P.parse(change);
+  const report = Q.coverage([files[0], { ...files[0], path: "x|#<i>@a[link](bad)\n子/secret.txt" }]);
+  assert.equal(report.groups.length, 2);
+  const output = Q.coverageMarkdown(report);
+  assert.match(output, /<code>\.\/<\/code>/);
+  assert.match(output, /&#124;.*&#60;i&#62;/);
+  assert.doesNotMatch(output, /secret|<i>|@a|\[link\]|^子/m);
+  assert.equal(output.split("\n").filter(line => line.startsWith("| ")).length, 5);
+});
+test("renames, deletions and copies count under current path, never under a prior path twice", () => {
+  const base = P.parse(change)[0];
+  const rows = [{ ...base, kind: "renamed", before: "private/old", path: "current/a" },
+    { ...base, kind: "copied", before: "private/src", path: "current/b" },
+    { ...base, kind: "deleted", path: "lost/c", done: true }];
+  const report = Q.coverage(rows);
+  assert.equal(report.totals.files, 3); assert.equal(report.totals.pendingLines, 4);
+  assert.deepEqual(report.groups.map(g => g.directory), ["current", "lost"]);
+  assert.doesNotMatch(Q.coverageMarkdown(report), /private/);
+});
+test("coverage spans the entire 2,000-file board and all filtered pages", () => {
+  const seed = P.parse(change)[0];
+  const all = Array.from({ length: P.MAX_FILES }, (_, i) =>
+    ({ ...seed, path: "dir" + i % 51 + "/src/" + i, id: i, done: i % 3 === 0 }));
+  for (const mask of [false, true]) {
+    const report = Q.coverage(all.filter(f => !f.done), { all, mask, depth: 2 });
+    assert.equal(Q.coverage(all, { depth: 2, mask }).groups.length, 51);
+    // The 17 groups with an index divisible by three are already fully reviewed.
+    assert.equal(report.groups.length, 34);
+    assert.ok(report.groups.every(g => g.pending > 0));
+    assert.equal(report.totals.files, 1333);
+    assert.equal(report.totals.pendingLines, 2666);
+    assert.equal(report.totals.reviewed, 0);
+    assert.equal(report.groups.reduce((sum, g) => sum + g.pending, 0), 1333);
+  }
+});
+test("CLI exports Markdown and JSON directory reports, with matching filter and mask semantics", () => {
+  const all = P.restore(reviewText).files;
+  const input = all.filter(f => !f.done && f.path.startsWith("api/"));
+  const report = Q.coverage(input, { all, mask: true, depth: 2 });
+  for (const format of ["coverage", "coverage-json"]) {
+    const r = cli(["--folder", "api", "--only", "pending", "--depth", "2", "--mask", "--format", format], reviewText);
+    assert.equal(r.status, 0, r.stderr);
+    if (format === "coverage") assert.equal(r.stdout, Q.coverageMarkdown(report));
+    else assert.deepEqual(JSON.parse(r.stdout), report);
+    assert.doesNotMatch(r.stdout, /api|web|response|legacy|orders/);
+  }
+  const plain = cli(["--format", "coverage", "--depth", "full"], reviewText);
+  assert.equal(plain.stdout, Q.coverageMarkdown(Q.coverage(all, { depth: "full" })));
+});
+test("CLI folder selection uses path segments, keeps IDs for masking and distinguishes root files", () => {
+  const names = ["root.md", "web/x", "web/lib/x", "web-ui/x", "lib/web/x"];
+  const input = names.map(emptyFile).join("");
+  const get = folder => P.restore(cli(["--format", "json", "--folder", folder], input).stdout).files.map(f => f.path);
+  assert.deepEqual(get("."), ["root.md"]);
+  assert.deepEqual(get("web"), ["web/x", "web/lib/x"]);
+  assert.deepEqual(get("web/lib"), ["web/lib/x"]);
+  assert.match(cli(["--mask", "--folder", "web/lib"], input).stdout, /Group 02\/File 003/);
+});
+test("empty selections and incompatible report flags give no partial output", () => {
+  for (const params of [["--depth", "0"], ["--depth", "1.5"], ["--depth", "9"],
+    ["--equal"], ["--title", "test"], ["--page", "1"], ["--folder", "not-present"],
+    ["--folder", "/absolute"], ["--folder", "web/"], ["--folder", "web/../api"],
+    ["--folder", "web", "--folder", "api"]]) {
+    const r = cli(["--format", "coverage-json", ...params], reviewText);
+    assert.equal(r.status, 1); assert.equal(r.stdout, "");
+  }
+  assert.equal(cli(["--depth", "full"], reviewText).status, 1);
+});
+
+test("the linked coverage example is generated directly by this version", () => {
+  const files = P.restore(reviewText).files;
+  const expected = fs.readFileSync(path.join(__dirname, "examples", "checkout-coverage.md"), "utf8").replaceAll("\r\n", "\n");
+  assert.equal(Q.coverageMarkdown(Q.coverage(files)), expected);
+});
