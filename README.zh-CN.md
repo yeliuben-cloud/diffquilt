@@ -80,6 +80,19 @@ node cli.cjs --merge examples/returned.quilt.json --skip-conflicts --format json
 - 只新增已审标记，空备注才会填入内容。已有备注与回传的非空备注不同时，整行保留。重复导入不会再次计数。
 - 预览报告只含从 1 开始的行号、结果和原因，不含标题、路径或备注正文。JSON 输出包含完整看板。默认遇到任何冲突就停止输出看板，也可明确跳过冲突行。请另存为新文件，每份输入和输出上限均为 8 MiB。
 
+## 上次保存后审查进度有什么变化
+
+先打开[当前看板](examples/checkout.quilt.json)，点**导出 → 对比审查进度 → 选择早期看板**，载入[早期看板](examples/earlier.quilt.json)。已审数量从 3 增至 4，其中 2 项新完成，1 项重新打开。还有新增、修改、清除备注各 1 项。[查看匿名报告](examples/progress.md)。
+
+```sh
+node cli.cjs --since examples/earlier.quilt.json --format progress examples/checkout.quilt.json
+node cli.cjs --since examples/earlier.quilt.json --format progress-json examples/checkout.quilt.json
+```
+
+- 请选择两份未隐藏名称的完整看板。对比覆盖全部行，忽略当前筛选，保留原看板。页面可以在本机显示路径。Markdown 和 JSON 导出均省略标题、路径和备注正文。行号与计数仍可能透露工作信息。
+- 只比较路径唯一、大小写完全匹配且变更信息相同的行。顺序变化不影响匹配。仅在一份看板出现的文件单列为范围变化，变更信息不同的行单独计数，均不计入新完成。存在重复路径或已识别的匿名路径时停止对比。
+- 同一行可以同时改变勾选状态和备注。两份看板的行号各自从 1 开始，先按当前顺序列出变化，再列出已移出范围的文件。请另外核对实际提交和差异选项，元数据相同无法证明代码相同。
+
 ## 怎么读地图
 
 相同色系表示相同的顶层目录。默认按当前页每个文件的新增和删除行数之和计算权重。为了能点到小改动和二进制文件，权重限制在本页平均值的 0.45 至 3 倍之间。要逐个清点文件，可以切换到 **等面积**。清单显示准确行数，顶部统计覆盖整个看板。改动量不能代表风险，审查时还需要阅读原始代码。
@@ -88,6 +101,7 @@ node cli.cjs --merge examples/returned.quilt.json --skip-conflicts --format json
 | --- | --- | --- |
 | Excalidraw | 当前页 | 每个色块是一组可编辑的形状和文字，方便在白板上移动和批注 |
 | SVG 或 PNG | 当前页 | 矢量图或 2800 × 1828 的图片，不含备注 |
+| 对比审查进度 | 两份完整看板 | 仅含行号、计数和变化类型的 Markdown 或 JSON |
 | 拆分待审文件 | 筛选结果中所有待审文件 | 导出单个或全部批次的 Markdown 或 JSON |
 | 目录审查进度 | 全部筛选结果 | Markdown 或 JSON 目录汇总，可隐藏目录名称 |
 | Markdown | 全部筛选结果 | 路径、变更类型、增删行数、勾选状态和备注 |
@@ -129,7 +143,7 @@ node cli.cjs --help
 ## 构建与测试
 
 ```sh
-node --test test.cjs batches.test.cjs merge.test.cjs
+node --test test.cjs batches.test.cjs merge.test.cjs progress.test.cjs
 node build.cjs
 ```
 

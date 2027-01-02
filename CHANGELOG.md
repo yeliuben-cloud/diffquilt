@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 · 2027-01-02
+
+- Compare complete review checkpoints in the browser or with --since. Separate reviewed, reopened and note events from scope changes.
+- Export row-only Markdown and JSON and include a worked example.
+
 ## 1.5.0 — 2027-01-01
 
 - Return a reviewed subset to the full board with a row-level preview, explicit revision check in the browser and conflict protection.

@@ -73,6 +73,19 @@ Use an **unmasked** filtered review copy from the same revision. Batch reports a
 - Marks only advance. Notes only fill empty slots. A different nonblank note blocks the entire row. Reapplying the same return adds nothing.
 - The report gives one-based row positions and reasons without titles, paths or note bodies. JSON output contains the complete board. Any conflict stops JSON output unless you explicitly skip conflicted rows. Use a new destination file. Each input and the output must fit 8 MiB.
 
+## What changed since the last review?
+
+Open the [current board](examples/checkout.quilt.json), then **Export → Compare checkpoints → Choose earlier board**. Select the [earlier board](examples/earlier.quilt.json). Three reviewed files became four. Two were completed and one reopened. One note was created, one edited and one cleared. [See the exported report](examples/progress.md).
+
+```sh
+node cli.cjs --since examples/earlier.quilt.json --format progress examples/checkout.quilt.json
+node cli.cjs --since examples/earlier.quilt.json --format progress-json examples/checkout.quilt.json
+```
+
+- Use two full, unmasked snapshots. The comparison reads everything, including hidden rows. Neither board changes. The browser can show paths locally. Markdown and JSON exports always omit titles, file names and note text. Row numbers and counts can still identify work.
+- Only unique exact paths with identical change metadata are comparable. Reordered rows still match. A path present on just one board enters or leaves the scope. Different metadata is reported separately. None of these cases earns a completed review. Duplicate and recognized masked paths stop the comparison.
+- Notes and review status can change on the same row. Numbers start at 1 on each board. Events are in current order, followed by removed paths. A matching snapshot cannot prove that the underlying code is identical. Check the commit and diff options separately.
+
 ## Read the map
 
 Colors group top-level folders. In **By lines** mode, area reflects additions plus deletions on the current page. Weights are clamped to 0.45–3 times the page average so small changes and binary files stay clickable. Use **Equal tiles** for an inventory. The review queue shows exact counts. A large file may just be generated code. Read the diff itself before marking it reviewed.
@@ -83,6 +96,7 @@ The top counters cover the whole board. Search matches current and previous path
 | --- | --- | --- |
 | Excalidraw | Current page | Each tile is a group of editable rectangles and text. Open it in Excalidraw and move a group to plan the review. |
 | SVG or PNG | Current page | A scalable poster or a 2800 × 1828 image, without notes. |
+| Compare checkpoints | Both full boards | Row-level Markdown or JSON with no paths or note text. |
 | Split pending work | Matching pending files | Markdown or JSON for all batches or one selected batch. |
 | Directory progress | All matching files | Markdown or JSON aggregates with optional directory aliases. |
 | Markdown | All matching files | Task list with paths, change types, counts, review status and notes. |
@@ -124,7 +138,7 @@ Maps show up to 24 file sections per page. For longer patches, specify `--page 1
 ## Build and test
 
 ```sh
-node --test test.cjs batches.test.cjs merge.test.cjs
+node --test test.cjs batches.test.cjs merge.test.cjs progress.test.cjs
 node build.cjs
 ```
 

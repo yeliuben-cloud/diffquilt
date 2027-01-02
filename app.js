@@ -497,6 +497,71 @@
       return png;
     } finally { URL.revokeObjectURL(url); }
   }
+  function chooseCheckpoint() {
+    const picker=node("input");
+    picker.type="file";
+    picker.accept=".json";
+    picker.hidden=true;
+    const choose=button(t("earlierBoard"),()=>picker.click(),"primary");
+    picker.onchange=async()=>{
+      const [file]=picker.files;
+      picker.value="";
+      if(!file) return;
+      if(file.size>P.MAX_BYTES) return error(Error("too-large"));
+      const base=files;
+      choose.disabled=true;
+      try {
+        const data=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+        if (!dialog.open || !choose.isConnected || base!==files) return;
+        const earlier=P.restore(data);
+        showProgress(earlier,P.progress(earlier,{files}));
+      } catch(e) {
+        if (choose.isConnected) error(e instanceof TypeError ? Error("decode") : e);
+      } finally { choose.disabled=false; }
+    };
+    show(t("checkpoint"),node("p","",t("checkpointHelp")),choose,picker);
+    choose.focus();
+  }
+
+  function showProgress(earlier,report) {
+    const {before,after,counts:c,events}=report;
+    const status=k=>t("cp_"+k);
+    const totals=node("div","coverage-totals");
+    const count=board=>board.reviewed+"/"+board.files;
+    const line=keys=>keys.map(k=>status(k)+" "+c[k]).join(" · ");
+    totals.append(node("strong","",t("done")+" "+count(before)+" → "+count(after)),
+      node("div","",line(["compared","completed","reopened"])),
+      node("div","",line(["noteAdded","noteEdited","noteCleared"])),
+      node("div","",line(["added","removed","metadata"])));
+    const list=node("div","coverage-list"), controls=node("div","coverage-actions");
+    const more=button(t("mergeMore"),append);
+    let end=0;
+    function append(){
+      for (const e of events.slice(end,end+40)){
+        const f=e.after ? files[e.after-1] : earlier.files[e.before-1];
+        const item=node("div","coverage-group");
+        const ids="#"+(e.before??"–")+" → #"+(e.after??"–");
+        const changes=[e.status,e.note].filter(Boolean).map(status).join(" · ");
+        item.append(node("strong","",ids),node("b","",changes));
+        if (!maskExports) item.append(node("small","",Q.display(f.path)));
+        list.append(item);
+      }
+      end+=40;
+      more.hidden=end>=events.length;
+      if (!more.hidden) list.append(more);
+    }
+    append();
+    if(!events.length) list.append(node("p","",t("mergeSame")));
+    function save(json){
+      const data=json ? JSON.stringify(report,null,2)+"\n" : P.progressMarkdown(report);
+      saveFile(new Blob([data],{type:json?"application/json":"text/markdown;charset=utf-8"}),
+        json?".json":".md","progress");
+    }
+    controls.append(button(t("earlierBoard"),chooseCheckpoint),button("Markdown",()=>save(false)),
+      button("JSON",()=>save(true),"primary"));
+    show(t("checkpoint"),totals,node("p","",t("checkpointHelp")),list,controls);
+  }
+
   function showBatches() {
     const settings = node("div", "coverage-settings");
     const count = node("select"), scope = node("select"), hide = node("input");
@@ -690,6 +755,7 @@
           () => download(Q.markdown(matches, options), ".md", "text/markdown"), matches.length),
         choice("split", "list", t("splitHint") + " · " + sizeText(matches.filter(f => !f.done).length),
           showBatches, matches.some(f => !f.done)),
+        choice("checkpoint", "list", t("checkpointHint"), chooseCheckpoint),
         choice("coverage", "folder", t("coverageHint") + " · " + sizeText(matches.length),
           showCoverage, matches.length),
         ...(matches.length > 0 && matches.length < board.files.length ? [

@@ -5,6 +5,7 @@
 *.quilt.json
 !examples/checkout.quilt.json
 !examples/returned.quilt.json
+!examples/earlier.quilt.json
 diffquilt-*.md
 diffquilt-*.png
 diffquilt-*.svg

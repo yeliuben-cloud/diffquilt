@@ -210,6 +210,7 @@
 
   // Joins require both exact path and change metadata. A snapshot contains no
   // hunk bodies, so the reviewer must still check the revision independently.
+  const sameChange = (a,b) => ["kind","before","binary","added","removed","hunks"].every(k => a[k] === b[k]);
   const proposals = new WeakMap();
   function reconcile(base, incoming) {
     function index(files) {
@@ -231,7 +232,7 @@
       if (back.get(sent.path) === -1 || pos === -1) return conflict("ambiguous");
       if (pos === undefined) return conflict("unknown");
       const target = next[pos];
-      if (["kind", "before", "binary", "added", "removed", "hunks"].some(k => target[k] !== sent[k]))
+      if (!sameChange(target,sent))
         return conflict("metadata");
       if (target.note && sent.note.trim() && target.note !== sent.note) return conflict("note");
       const complete = sent.done && !target.done;
@@ -258,11 +259,76 @@
     return snapshot(plan.title, plan.files);
   }
 
+  // A review snapshot carries no patch bytes. Compare marks only on unique,
+  // unchanged metadata, never infer a review from a change in the file set.
+  function progress(earlier, current) {
+    function unique(files) {
+      const index = new Map();
+      for (let i = 0; i < files.length; i++) {
+        const path = files[i].path;
+        if (/^Group \d{2,}\/File \d{3,}$/.test(path)) throw Error("checkpoint-mask");
+        if (index.has(path)) throw Error("checkpoint-duplicate");
+        index.set(path, i);
+      }
+      return index;
+    }
+    const old = unique(earlier.files), live = unique(current.files);
+    const counts = { compared:0, completed:0, reopened:0, added:0, removed:0, metadata:0,
+      noteAdded:0, noteEdited:0, noteCleared:0 };
+    const events = [];
+    current.files.forEach((f,i) => {
+      const j = old.get(f.path);
+      const base = j === undefined ? null : earlier.files[j];
+      let status = null, note = null;
+      if (!base) status = "added";
+      else if (!sameChange(base,f)) status = "metadata";
+      else {
+        counts.compared++;
+        if (f.done !== base.done) status = f.done ? "completed" : "reopened";
+        if (f.note !== base.note) {
+          if (f.note.trim() && !base.note.trim()) note = "noteAdded";
+          else if (!f.note.trim() && base.note.trim()) note = "noteCleared";
+          else if (f.note.trim()) note = "noteEdited";
+        }
+      }
+      if (status) counts[status]++;
+      if (note) counts[note]++;
+      if (status || note) events.push({before:base ? j+1 : null, after:i+1, status, note});
+    });
+    earlier.files.forEach((f,i)=>{
+      if (!live.has(f.path)) {
+        counts.removed++;
+        events.push({before:i+1, after:null, status:"removed", note:null});
+      }
+    });
+    const overview = files => ({files:files.length,reviewed:files.filter(f=>f.done).length});
+    return {format:"diffquilt-progress/1", before:overview(earlier.files), after:overview(current.files),
+      sameScope:!(counts.added || counts.removed || counts.metadata), counts, events};
+  }
+
+  function progressMarkdown(report) {
+    const {before:a,after:b,counts:c}=report;
+    const lines=["# DiffQuilt · review checkpoints","",
+      "Reviewed: "+a.reviewed+"/"+a.files+" → "+b.reviewed+"/"+b.files+".",
+      "Comparable rows: "+c.compared+". Completed: "+c.completed+". Reopened: "+c.reopened+".",
+      "In scope: "+c.added+" added, "+c.removed+" removed, "+c.metadata+" with different metadata.",
+      "Notes: "+c.noteAdded+" added, "+c.noteEdited+" edited, "+c.noteCleared+" cleared.","",
+      "Rows are numbered from 1 in each board. Confirm the patch revision separately.",
+      "Only identical metadata counts toward progress.","",
+      "| Earlier row | Current row | Review or scope | Note |",
+      "| ---: | ---: | --- | --- |"];
+    const words={noteAdded:"added",noteEdited:"edited",noteCleared:"cleared"};
+    for (const e of report.events) lines.push("| "+[e.before??"—",e.after??"—",e.status??"—",
+      words[e.note]??"—"].join(" | ")+" |");
+    if (!report.events.length) lines.push("| — | — | No changes | — |");
+    return lines.join("\n")+"\n";
+  }
+
   function stats(files) {
     let added = 0, removed = 0, done = 0;
     for (const f of files) { added += f.added; removed += f.removed; done += +f.done; }
     return { count: files.length, added, removed, done };
   }
 
-  return { parse, stats, restore, snapshot, reconcile, mergedSnapshot, MAX_BYTES, MAX_FILES, MAX_NOTE };
+  return { progress, progressMarkdown, parse, stats, restore, snapshot, reconcile, mergedSnapshot, MAX_BYTES, MAX_FILES, MAX_NOTE };
 });

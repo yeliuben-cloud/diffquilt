@@ -1,0 +1,127 @@
+{
+  "format": "diffquilt/1",
+  "title": "Earlier pass",
+  "files": [
+    {
+      "path": "web/checkout/CartPanel.tsx",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 22,
+      "removed": 9,
+      "hunks": 1,
+      "done": false,
+      "note": ""
+    },
+    {
+      "path": "web/checkout/useCart.ts",
+      "before": null,
+      "kind": "added",
+      "binary": false,
+      "added": 14,
+      "removed": 0,
+      "hunks": 1,
+      "done": true,
+      "note": ""
+    },
+    {
+      "path": "web/styles/cart.css",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 9,
+      "removed": 5,
+      "hunks": 1,
+      "done": false,
+      "note": ""
+    },
+    {
+      "path": "api/routes/orders.ts",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 14,
+      "removed": 6,
+      "hunks": 1,
+      "done": false,
+      "note": "Recheck the empty state."
+    },
+    {
+      "path": "api/price.ts",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 7,
+      "removed": 3,
+      "hunks": 1,
+      "done": false,
+      "note": "Look at rounding."
+    },
+    {
+      "path": "api/legacy.ts",
+      "before": null,
+      "kind": "deleted",
+      "binary": false,
+      "added": 0,
+      "removed": 4,
+      "hunks": 1,
+      "done": false,
+      "note": ""
+    },
+    {
+      "path": "tests/checkout.test.ts",
+      "before": null,
+      "kind": "added",
+      "binary": false,
+      "added": 14,
+      "removed": 0,
+      "hunks": 1,
+      "done": true,
+      "note": ""
+    },
+    {
+      "path": "tests/price.test.ts",
+      "before": "tests/sum.test.ts",
+      "kind": "renamed",
+      "binary": false,
+      "added": 8,
+      "removed": 3,
+      "hunks": 1,
+      "done": false,
+      "note": ""
+    },
+    {
+      "path": "docs/checkout.md",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 7,
+      "removed": 3,
+      "hunks": 1,
+      "done": true,
+      "note": ""
+    },
+    {
+      "path": "docs/cart.png",
+      "before": null,
+      "kind": "modified",
+      "binary": true,
+      "added": 0,
+      "removed": 0,
+      "hunks": 0,
+      "done": false,
+      "note": ""
+    },
+    {
+      "path": "theme/tokens.json",
+      "before": null,
+      "kind": "modified",
+      "binary": false,
+      "added": 5,
+      "removed": 4,
+      "hunks": 1,
+      "done": false,
+      "note": ""
+    }
+  ]
+}

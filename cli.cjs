@@ -16,6 +16,8 @@ const help = [
   "",
   "  --format FORMAT                   md (default), svg, excalidraw, json, coverage, coverage-json,",
   "                                    batches, batches-json or merge-report",
+  "  --since FILE                      earlier review snapshot for the current complete board",
+  "                                    use --format progress or progress-json for a private row report",
   "  --merge FILE                      reconcile a returned .quilt.json with the full input board",
   "                                    use --format merge-report for anonymous row numbers",
   "                                    or --format json to write a complete merged board",
@@ -47,7 +49,7 @@ async function read(stream) {
 async function run(args) {
   if (args.includes("--help") || args.includes("-h")) return help;
   const seen = new Set();
-  let merge, skipConflicts = false;
+  let since, merge, skipConflicts = false;
   let format = "md", title, file, page, only, depth, folder, count, batch, equal = false, demo = false, mask = false;
   for (let i = 0; i < args.length; i++) {
     const key = args[i];
@@ -57,6 +59,10 @@ async function run(args) {
     }
     if (key === "--demo") demo = true;
     else if (key === "--skip-conflicts") skipConflicts = true;
+    else if (key === "--since") {
+      since = args[++i];
+      if (!since || since.startsWith("--") || since === "-") throw Error("provide an earlier review for --since");
+    }
     else if (key === "--merge") {
       merge = args[++i];
       if (!merge || merge.startsWith("--") || merge === "-") throw Error("provide a return file for --merge");
@@ -90,6 +96,16 @@ async function run(args) {
       if (key === "--format") format = value;
     } else if (!file && (key === "-" || !key.startsWith("-"))) file = key;
     else throw Error("unexpected argument (see --help)");
+  }
+  if (since || ["progress","progress-json"].includes(format)) {
+    if (!since || !["progress","progress-json"].includes(format) ||
+        [...seen].some(k=>!["--format","--since"].includes(k)))
+      throw Error("use --since earlier.quilt.json --format progress or progress-json on whole boards");
+    if ((!file || file==="-") && process.stdin.isTTY) throw Error("supply a current review");
+    const earlier=P.restore(await read(fs.createReadStream(since)));
+    const current=P.restore(await read(!file || file==="-" ? process.stdin : fs.createReadStream(file)));
+    const report=P.progress(earlier,current);
+    return format==="progress" ? P.progressMarkdown(report) : JSON.stringify(report,null,2)+"\n";
   }
   if (merge) {
     if (!["json", "merge-report"].includes(format) || (skipConflicts && format !== "json") ||

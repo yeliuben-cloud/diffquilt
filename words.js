@@ -1,6 +1,13 @@
 // The two interfaces intentionally use the same shortcuts and file formats.
 const words = {
   en: {
+    checkpoint:"Compare checkpoints", earlierBoard:"Choose earlier board",
+    checkpointHint:"Changes since a saved review · all files · anonymous exports",
+    checkpointHelp:"Open the current board first. Choose an earlier full review of the same patch. Only unchanged file metadata can count as progress. Verify the revision separately. Exports show row numbers without names or note text.",
+    "checkpoint-mask":"Choose original unmasked boards.", "checkpoint-duplicate":"A repeated path prevents an unambiguous comparison.",
+    cp_compared:"Comparable", cp_completed:"Completed", cp_reopened:"Reopened",
+    cp_added:"In scope", cp_removed:"Out of scope", cp_metadata:"Metadata changed",
+    cp_noteAdded:"New note", cp_noteEdited:"Edited note", cp_noteCleared:"Cleared note",
     merge: "Merge review", mergeTitle: "Preview returned review",
     mergeUpdates: "Updates", mergeConflicts: "Conflicts", mergeMore: "Show more files",
     mergeComplete: "Newly reviewed", mergeNote: "New notes", mergeSame: "Unchanged",
@@ -67,6 +74,13 @@ const words = {
     one: "Open one file at a time.", saved: "Download requested", ready: "Review loaded"
   },
   zh: {
+    checkpoint:"对比审查进度", earlierBoard:"选择早期看板",
+    checkpointHint:"与上次保存时比较 · 全部文件 · 匿名导出",
+    checkpointHelp:"先打开当前看板，再选择同一次代码变更的早期完整看板。只对文件元数据未变化的行统计进度，代码版本需另行核对。导出仅保留行号和变化类型，不含名称和备注正文。",
+    "checkpoint-mask":"请使用未隐藏名称的原始看板。", "checkpoint-duplicate":"存在重名路径，无法唯一匹配。",
+    cp_compared:"可比", cp_completed:"新增已审", cp_reopened:"重新打开",
+    cp_added:"纳入范围", cp_removed:"移出范围", cp_metadata:"变更信息不同",
+    cp_noteAdded:"新增备注", cp_noteEdited:"修改备注", cp_noteCleared:"清除备注",
     merge: "合并审查", mergeTitle: "预览回传的审查结果",
     mergeUpdates: "可更新", mergeConflicts: "冲突", mergeMore: "显示更多文件",
     mergeComplete: "新增已审", mergeNote: "新增备注", mergeSame: "无变化",

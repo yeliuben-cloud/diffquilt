@@ -1,11 +1,11 @@
 {
   "name": "diffquilt",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Turn Git diffs into offline review maps and editable Excalidraw boards",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node --test test.cjs batches.test.cjs merge.test.cjs"
+    "test": "node --test test.cjs batches.test.cjs merge.test.cjs progress.test.cjs"
   },
   "engines": { "node": ">=20" }
 }
